@@ -5,112 +5,127 @@
 @source '../views';
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 
+/*
+ * "Sticker sheet" theme: emoji-face yellow, ink outlines with hard offset
+ * shadows, and a cool keyboard-grey board for emojis to sit on.
+ */
 :root {
-    --background: oklch(0.9714 0.0141 343.1982);
-    --foreground: oklch(0.2827 0.1351 291.0894);
-    --card: oklch(1.0000 0 0);
-    --card-foreground: oklch(0.2827 0.1351 291.0894);
-    --popover: oklch(1.0000 0 0);
-    --popover-foreground: oklch(0.2827 0.1351 291.0894);
-    --primary: oklch(0.5916 0.2180 0.5844);
-    --primary-foreground: oklch(1.0000 0 0);
-    --secondary: oklch(0.5413 0.2466 293.0090);
-    --secondary-foreground: oklch(1.0000 0 0);
-    --muted: oklch(0.9464 0.0327 307.1745);
-    --muted-foreground: oklch(0.4383 0.1983 303.7241);
-    --accent: oklch(0.7148 0.1257 215.2209);
-    --accent-foreground: oklch(1.0000 0 0);
-    --destructive: oklch(0.6368 0.2078 25.3313);
-    --destructive-foreground: oklch(1.0000 0 0);
-    --border: oklch(0.9024 0.0604 306.7030);
-    --input: oklch(0.9024 0.0604 306.7030);
-    --ring: oklch(0.5916 0.2180 0.5844);
-    --chart-1: oklch(0.5916 0.2180 0.5844);
-    --chart-2: oklch(0.5413 0.2466 293.0090);
-    --chart-3: oklch(0.7148 0.1257 215.2209);
-    --chart-4: oklch(0.7686 0.1647 70.0804);
-    --chart-5: oklch(0.6559 0.2118 354.3084);
-    --sidebar: oklch(1.0000 0 0);
-    --sidebar-foreground: oklch(0.2827 0.1351 291.0894);
-    --sidebar-primary: oklch(0.5916 0.2180 0.5844);
-    --sidebar-primary-foreground: oklch(1.0000 0 0);
-    --sidebar-accent: oklch(0.9464 0.0327 307.1745);
-    --sidebar-accent-foreground: oklch(0.5916 0.2180 0.5844);
-    --sidebar-border: oklch(0.9024 0.0604 306.7030);
-    --sidebar-ring: oklch(0.5916 0.2180 0.5844);
-    --font-sans: Basic, ui-sans-serif, sans-serif, system-ui;
+    --grin: #ffc93c;
+    --ink: #1d1a2f;
+    --pool: #3b6cff;
+    --leaf: #22c55e;
+    --heart: #e5294f;
+
+    --background: #f1f3fa;
+    --foreground: var(--ink);
+    --card: #ffffff;
+    --card-foreground: var(--ink);
+    --popover: #ffffff;
+    --popover-foreground: var(--ink);
+    --primary: var(--grin);
+    --primary-foreground: var(--ink);
+    --secondary: var(--pool);
+    --secondary-foreground: #ffffff;
+    --muted: #e6e9f4;
+    --muted-foreground: #5b5775;
+    --accent: #fff1c7;
+    --accent-foreground: var(--ink);
+    --success: var(--leaf);
+    --success-foreground: #072a14;
+    --destructive: var(--heart);
+    --destructive-foreground: #ffffff;
+    --border: #d9dcea;
+    --input: #cdd1e3;
+    --ring: var(--pool);
+    --chart-1: var(--grin);
+    --chart-2: var(--pool);
+    --chart-3: var(--leaf);
+    --chart-4: #ff8a3d;
+    --chart-5: var(--heart);
+    --sidebar: #ffffff;
+    --sidebar-foreground: var(--ink);
+    --sidebar-primary: var(--grin);
+    --sidebar-primary-foreground: var(--ink);
+    --sidebar-accent: #fff1c7;
+    --sidebar-accent-foreground: var(--ink);
+    --sidebar-border: #d9dcea;
+    --sidebar-ring: var(--pool);
+
+    --sticker-border: var(--ink);
+    --sticker-shadow: var(--ink);
+    --paper: #ffffff;
+    --paper-dot: rgb(29 26 47 / 0.13);
+
+    --font-sans:
+        'Gabarito', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji',
+        'Segoe UI Emoji', 'Noto Color Emoji';
+    --font-display:
+        'Bagel Fat One', 'Gabarito', ui-sans-serif, system-ui, sans-serif,
+        'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji';
     --font-serif: 'Georgia', serif;
-    --font-mono: 'Fira Code', monospace;
-    --radius: 0.75rem;
-    --shadow-x: 0px;
-    --shadow-y: 4px;
-    --shadow-blur: 10px;
-    --shadow-spread: 0px;
-    --shadow-opacity: 0.1;
-    --shadow-color: #db2777;
-    --shadow-2xs: 0px 4px 10px 0px hsl(333.3333 71.4286% 50.5882% / 0.05);
-    --shadow-xs: 0px 4px 10px 0px hsl(333.3333 71.4286% 50.5882% / 0.05);
-    --shadow-sm: 0px 4px 10px 0px hsl(333.3333 71.4286% 50.5882% / 0.10), 0px 1px 2px -1px hsl(333.3333 71.4286% 50.5882% / 0.10);
-    --shadow: 0px 4px 10px 0px hsl(333.3333 71.4286% 50.5882% / 0.10), 0px 1px 2px -1px hsl(333.3333 71.4286% 50.5882% / 0.10);
-    --shadow-md: 0px 4px 10px 0px hsl(333.3333 71.4286% 50.5882% / 0.10), 0px 2px 4px -1px hsl(333.3333 71.4286% 50.5882% / 0.10);
-    --shadow-lg: 0px 4px 10px 0px hsl(333.3333 71.4286% 50.5882% / 0.10), 0px 4px 6px -1px hsl(333.3333 71.4286% 50.5882% / 0.10);
-    --shadow-xl: 0px 4px 10px 0px hsl(333.3333 71.4286% 50.5882% / 0.10), 0px 8px 10px -1px hsl(333.3333 71.4286% 50.5882% / 0.10);
-    --shadow-2xl: 0px 4px 10px 0px hsl(333.3333 71.4286% 50.5882% / 0.25);
-    --tracking-normal: 0.025em;
+    --font-mono:
+        'Martian Mono', ui-monospace, monospace, 'Apple Color Emoji',
+        'Segoe UI Emoji', 'Noto Color Emoji';
+    --radius: 0.875rem;
+    --shadow-2xs: 0 1px 0 0 rgb(29 26 47 / 0.06);
+    --shadow-xs: 0 1px 2px 0 rgb(29 26 47 / 0.08);
+    --shadow-sm: 0 2px 6px -1px rgb(29 26 47 / 0.1);
+    --shadow: 0 2px 6px -1px rgb(29 26 47 / 0.1);
+    --shadow-md: 0 6px 14px -4px rgb(29 26 47 / 0.14);
+    --shadow-lg: 0 12px 24px -8px rgb(29 26 47 / 0.18);
+    --shadow-xl: 0 20px 36px -12px rgb(29 26 47 / 0.22);
+    --shadow-2xl: 0 28px 56px -16px rgb(29 26 47 / 0.3);
+    --tracking-normal: 0em;
     --spacing: 0.25rem;
 }
 
 .dark {
-    --background: oklch(0.1418 0.0662 295.8049);
-    --foreground: oklch(0.9714 0.0141 343.1982);
-    --card: oklch(0.1947 0.0674 299.8714);
-    --card-foreground: oklch(0.9714 0.0141 343.1982);
-    --popover: oklch(0.1947 0.0674 299.8714);
-    --popover-foreground: oklch(0.9714 0.0141 343.1982);
-    --primary: oklch(0.7017 0.3225 328.3634);
-    --primary-foreground: oklch(1.0000 0 0);
-    --secondary: oklch(0.5136 0.2930 288.6666);
-    --secondary-foreground: oklch(1.0000 0 0);
-    --muted: oklch(0.2511 0.1142 301.6663);
-    --muted-foreground: oklch(0.7217 0.1767 305.5038);
-    --accent: oklch(0.9054 0.1546 194.7689);
-    --accent-foreground: oklch(0.1418 0.0662 295.8049);
-    --destructive: oklch(0.6528 0.2381 13.7745);
-    --destructive-foreground: oklch(1.0000 0 0);
-    --border: oklch(0.3796 0.1783 293.7446);
-    --input: oklch(0.3796 0.1783 293.7446);
-    --ring: oklch(0.7017 0.3225 328.3634);
-    --chart-1: oklch(0.7017 0.3225 328.3634);
-    --chart-2: oklch(0.5136 0.2930 288.6666);
-    --chart-3: oklch(0.9054 0.1546 194.7689);
-    --chart-4: oklch(0.8369 0.1644 84.4286);
-    --chart-5: oklch(0.7253 0.1752 349.7607);
-    --sidebar: oklch(0.1604 0.0696 295.6276);
-    --sidebar-foreground: oklch(0.9714 0.0141 343.1982);
-    --sidebar-primary: oklch(0.7017 0.3225 328.3634);
-    --sidebar-primary-foreground: oklch(1.0000 0 0);
-    --sidebar-accent: oklch(0.2511 0.1142 301.6663);
-    --sidebar-accent-foreground: oklch(0.7017 0.3225 328.3634);
-    --sidebar-border: oklch(0.3796 0.1783 293.7446);
-    --sidebar-ring: oklch(0.7017 0.3225 328.3634);
-    --font-sans: Basic, ui-sans-serif, sans-serif, system-ui;
-    --font-serif: 'Georgia', serif;
-    --font-mono: 'JetBrains Mono', monospace;
-    --radius: 0.5rem;
-    --shadow-x: 0px;
-    --shadow-y: 0px;
-    --shadow-blur: 15px;
-    --shadow-spread: 1px;
-    --shadow-opacity: 0.5;
-    --shadow-color: #ff00ff;
-    --shadow-2xs: 0px 0px 15px 1px hsl(300 100% 50% / 0.25);
-    --shadow-xs: 0px 0px 15px 1px hsl(300 100% 50% / 0.25);
-    --shadow-sm: 0px 0px 15px 1px hsl(300 100% 50% / 0.50), 0px 1px 2px 0px hsl(300 100% 50% / 0.50);
-    --shadow: 0px 0px 15px 1px hsl(300 100% 50% / 0.50), 0px 1px 2px 0px hsl(300 100% 50% / 0.50);
-    --shadow-md: 0px 0px 15px 1px hsl(300 100% 50% / 0.50), 0px 2px 4px 0px hsl(300 100% 50% / 0.50);
-    --shadow-lg: 0px 0px 15px 1px hsl(300 100% 50% / 0.50), 0px 4px 6px 0px hsl(300 100% 50% / 0.50);
-    --shadow-xl: 0px 0px 15px 1px hsl(300 100% 50% / 0.50), 0px 8px 10px 0px hsl(300 100% 50% / 0.50);
-    --shadow-2xl: 0px 0px 15px 1px hsl(300 100% 50% / 1.25);
+    --grin: #ffcc4d;
+    --pool: #6b8cff;
+    --leaf: #34d27f;
+    --heart: #ff5c7a;
+
+    --background: #14121f;
+    --foreground: #f4f2ff;
+    --card: #1e1b2d;
+    --card-foreground: #f4f2ff;
+    --popover: #1e1b2d;
+    --popover-foreground: #f4f2ff;
+    --primary: var(--grin);
+    --primary-foreground: #1d1a2f;
+    --secondary: var(--pool);
+    --secondary-foreground: #0f0d1a;
+    --muted: #2a2740;
+    --muted-foreground: #aaa5c6;
+    --accent: #2f2b47;
+    --accent-foreground: #f4f2ff;
+    --success: var(--leaf);
+    --success-foreground: #06240f;
+    --destructive: var(--heart);
+    --destructive-foreground: #1d1a2f;
+    --border: #34304a;
+    --input: #403b5a;
+    --ring: var(--pool);
+    --sidebar: #181626;
+    --sidebar-foreground: #f4f2ff;
+    --sidebar-primary: var(--grin);
+    --sidebar-primary-foreground: #1d1a2f;
+    --sidebar-accent: #2a2740;
+    --sidebar-accent-foreground: #f4f2ff;
+    --sidebar-border: #34304a;
+    --sidebar-ring: var(--pool);
+
+    --sticker-border: #4a4466;
+    --sticker-shadow: #07060d;
+    --paper: #232036;
+    --paper-dot: rgb(244 242 255 / 0.12);
+
+    --shadow-xs: 0 1px 2px 0 rgb(0 0 0 / 0.3);
+    --shadow-sm: 0 2px 6px -1px rgb(0 0 0 / 0.35);
+    --shadow: 0 2px 6px -1px rgb(0 0 0 / 0.35);
+    --shadow-md: 0 6px 14px -4px rgb(0 0 0 / 0.4);
+    --shadow-lg: 0 12px 24px -8px rgb(0 0 0 / 0.45);
+    --shadow-xl: 0 20px 36px -12px rgb(0 0 0 / 0.5);
 }
 
 @theme inline {
@@ -128,6 +143,8 @@
     --color-muted-foreground: var(--muted-foreground);
     --color-accent: var(--accent);
     --color-accent-foreground: var(--accent-foreground);
+    --color-success: var(--success);
+    --color-success-foreground: var(--success-foreground);
     --color-destructive: var(--destructive);
     --color-destructive-foreground: var(--destructive-foreground);
     --color-border: var(--border);
@@ -146,13 +163,21 @@
     --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
     --color-sidebar-border: var(--sidebar-border);
     --color-sidebar-ring: var(--sidebar-ring);
+    --color-grin: var(--grin);
+    --color-ink: var(--ink);
+    --color-pool: var(--pool);
+    --color-leaf: var(--leaf);
+    --color-heart: var(--heart);
+    --color-paper: var(--paper);
+    --color-sticker: var(--sticker-border);
 
     --font-sans: var(--font-sans);
+    --font-display: var(--font-display);
     --font-mono: var(--font-mono);
     --font-serif: var(--font-serif);
 
-    --radius-sm: calc(var(--radius) - 4px);
-    --radius-md: calc(var(--radius) - 2px);
+    --radius-sm: calc(var(--radius) - 6px);
+    --radius-md: calc(var(--radius) - 4px);
     --radius-lg: var(--radius);
     --radius-xl: calc(var(--radius) + 4px);
 
@@ -173,6 +198,189 @@
     --tracking-widest: calc(var(--tracking-normal) + 0.1em);
 }
 
+@theme {
+    --animate-pop-in: pop-in 420ms cubic-bezier(0.2, 1.5, 0.4, 1) both;
+    --animate-tile-flip: tile-flip 520ms cubic-bezier(0.2, 1.3, 0.4, 1) both;
+    --animate-shake: shake 380ms ease-in-out;
+    --animate-float-up: float-up 1.6s cubic-bezier(0.2, 0.8, 0.4, 1) forwards;
+    --animate-burst: burst var(--burst-duration, 1100ms)
+        cubic-bezier(0.15, 0.7, 0.3, 1) forwards;
+    --animate-fall: fall var(--fall-duration, 3s) linear forwards;
+    --animate-rise: rise 800ms cubic-bezier(0.2, 1.2, 0.4, 1) both;
+    --animate-bob: bob 3.2s ease-in-out infinite;
+    --animate-heartbeat: heartbeat 1s ease-in-out infinite;
+    --animate-slam: slam 560ms cubic-bezier(0.2, 1.4, 0.4, 1) both;
+    --animate-ripple: ripple 600ms ease-out forwards;
+
+    @keyframes pop-in {
+        0% {
+            transform: scale(0.2) rotate(-12deg);
+            opacity: 0;
+        }
+        60% {
+            transform: scale(1.12) rotate(4deg);
+            opacity: 1;
+        }
+        100% {
+            transform: scale(1) rotate(var(--tilt, 0deg));
+            opacity: 1;
+        }
+    }
+
+    @keyframes tile-flip {
+        0% {
+            transform: rotateX(90deg) translateY(-6px);
+            background-color: var(--grin);
+        }
+        60% {
+            transform: rotateX(-12deg);
+            background-color: var(--grin);
+        }
+        100% {
+            transform: rotateX(0);
+        }
+    }
+
+    @keyframes shake {
+        0%,
+        100% {
+            transform: translateX(0);
+        }
+        20%,
+        60% {
+            transform: translateX(-6px);
+        }
+        40%,
+        80% {
+            transform: translateX(6px);
+        }
+    }
+
+    @keyframes float-up {
+        0% {
+            transform: translateY(6px) scale(0.6);
+            opacity: 0;
+        }
+        15% {
+            transform: translateY(0) scale(1.1);
+            opacity: 1;
+        }
+        70% {
+            opacity: 1;
+        }
+        100% {
+            transform: translateY(-38px) scale(1);
+            opacity: 0;
+        }
+    }
+
+    @keyframes burst {
+        0% {
+            transform: translate(-50%, -50%) scale(0.3) rotate(0deg);
+            opacity: 1;
+        }
+        55% {
+            opacity: 1;
+        }
+        100% {
+            transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy)))
+                scale(var(--scale, 1)) rotate(var(--rot, 0deg));
+            opacity: 0;
+        }
+    }
+
+    @keyframes fall {
+        0% {
+            transform: translateY(-12vh) rotate(0deg);
+        }
+        100% {
+            transform: translateY(112vh) rotate(var(--rot, 360deg));
+        }
+    }
+
+    @keyframes rise {
+        0% {
+            transform: scaleY(0);
+        }
+        100% {
+            transform: scaleY(1);
+        }
+    }
+
+    @keyframes bob {
+        0%,
+        100% {
+            transform: translateY(0) rotate(var(--tilt, 0deg));
+        }
+        50% {
+            transform: translateY(-8px) rotate(calc(var(--tilt, 0deg) * -1));
+        }
+    }
+
+    @keyframes heartbeat {
+        0%,
+        100% {
+            transform: scale(1);
+        }
+        15% {
+            transform: scale(1.12);
+        }
+        30% {
+            transform: scale(1);
+        }
+    }
+
+    @keyframes slam {
+        0% {
+            transform: translateY(40px) scale(0.85) rotate(-3deg);
+            opacity: 0;
+        }
+        100% {
+            transform: translateY(0) scale(1) rotate(var(--tilt, 0deg));
+            opacity: 1;
+        }
+    }
+
+    @keyframes ripple {
+        0% {
+            transform: translate(-50%, -50%) scale(0.2);
+            opacity: 0.7;
+        }
+        100% {
+            transform: translate(-50%, -50%) scale(1);
+            opacity: 0;
+        }
+    }
+}
+
+/* A card that looks like a die-cut sticker: ink outline, hard offset shadow. */
+@utility sticker {
+    border: 2px solid var(--sticker-border);
+    box-shadow: 4px 4px 0 0 var(--sticker-shadow);
+}
+
+@utility sticker-sm {
+    border: 2px solid var(--sticker-border);
+    box-shadow: 2px 2px 0 0 var(--sticker-shadow);
+}
+
+/* White die-cut outline around an emoji glyph. */
+@utility emoji-cutout {
+    filter: drop-shadow(2px 0 0 #fff) drop-shadow(-2px 0 0 #fff)
+        drop-shadow(0 2px 0 #fff) drop-shadow(0 -2px 0 #fff)
+        drop-shadow(0 4px 4px rgb(29 26 47 / 0.25));
+}
+
+/* Dotted drawing-board surface. */
+@utility paper-dots {
+    background-color: var(--paper);
+    background-image: radial-gradient(
+        var(--paper-dot) 1.3px,
+        transparent 1.3px
+    );
+    background-size: 22px 22px;
+}
+
 @layer base {
     * {
         @apply border-border outline-ring/50;
@@ -181,71 +389,37 @@
         @apply bg-background text-foreground;
         letter-spacing: var(--tracking-normal);
     }
-}
-
-@keyframes emoji-burst {
-    0% {
-        opacity: 1;
-        transform: translate(-50%, -50%) scale(0.4) rotate(0deg);
-    }
-    60% {
-        opacity: 1;
-    }
-    100% {
-        opacity: 0;
-        transform: translate(
-                calc(-50% + var(--burst-x)),
-                calc(-50% + var(--burst-y))
-            )
-            scale(1.1) rotate(var(--burst-rotate));
-    }
-}
-
-@keyframes score-pop {
-    0% {
-        opacity: 0;
-        transform: scale(0.6);
-    }
-    20% {
-        opacity: 1;
-        transform: scale(1.08);
-    }
-    35% {
-        transform: scale(1);
-    }
-    80% {
-        opacity: 1;
-    }
-    100% {
-        opacity: 0;
-        transform: translateY(-1.5rem);
-    }
-}
-
-@keyframes countdown-shrink {
-    from {
-        transform: scaleX(1);
-    }
-    to {
-        transform: scaleX(0);
+    h1,
+    h2,
+    h3 {
+        text-wrap: balance;
     }
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .emoji-burst-particle {
-        display: none;
-    }
-    .score-pop {
-        animation-name: fade-out-late !important;
+    *,
+    ::before,
+    ::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
     }
 }
 
-@keyframes fade-out-late {
-    0%,
-    80% {
-        opacity: 1;
-    }
-    100% {
-        opacity: 0;
-    }
+/* react-toastify, restyled to match the sticker cards. */
+:root {
+    --toastify-font-family: var(--font-sans);
+    --toastify-color-light: var(--card);
+    --toastify-text-color-light: var(--card-foreground);
+    --toastify-color-success: var(--leaf);
+    --toastify-color-error: var(--heart);
+    --toastify-color-info: var(--pool);
+    --toastify-color-warning: var(--grin);
+    --toastify-toast-bd-radius: 14px;
+}
+
+.Toastify__toast {
+    border: 2px solid var(--sticker-border);
+    box-shadow: 3px 3px 0 0 var(--sticker-shadow);
+    font-weight: 600;
 }

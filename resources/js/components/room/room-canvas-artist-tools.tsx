@@ -1,8 +1,9 @@
 import { Button } from '@/components/ui/button';
 import { useIsMobile } from '@/hooks/use-mobile';
+import { cn } from '@/lib/utils';
 import data from '@emoji-mart/data';
 import EmojiPicker from '@emoji-mart/react';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 interface RoomCanvasArtistToolsProps {
     emoji: string;
@@ -11,6 +12,15 @@ interface RoomCanvasArtistToolsProps {
     onSizeChange: (size: number) => void;
 }
 
+const STARTER_EMOJIS = ['😀', '❤️', '⭐', '🔥', '🌳', '🏠', '🐶', '💧'];
+const MAX_RECENT = 8;
+const SIZE_PRESETS = [
+    { label: 'S', value: 120 },
+    { label: 'M', value: 250 },
+    { label: 'L', value: 450 },
+    { label: 'XL', value: 750 },
+];
+
 export function RoomCanvasArtistTools({
     emoji,
     size,
@@ -18,103 +28,160 @@ export function RoomCanvasArtistTools({
     onSizeChange,
 }: RoomCanvasArtistToolsProps) {
     const [isEmojiPickerOpen, setIsEmojiPickerOpen] = useState<boolean>(false);
+    const [recent, setRecent] = useState<string[]>(STARTER_EMOJIS);
     const isMobile = useIsMobile();
     const mobileEmojiInputRef = useRef<HTMLInputElement>(null);
+    const pickerRef = useRef<HTMLDivElement>(null);
 
-    const handleEmojiSelect = (selected: { native: string }) => {
-        onEmojiChange(selected.native);
-        setIsEmojiPickerOpen(false);
+    const chooseEmoji = (next: string) => {
+        onEmojiChange(next);
+        setRecent((prev) =>
+            [next, ...prev.filter((item) => item !== next)].slice(
+                0,
+                MAX_RECENT,
+            ),
+        );
     };
 
+    useEffect(() => {
+        if (!isEmojiPickerOpen) return;
+
+        const onPointerDown = (event: PointerEvent) => {
+            if (!pickerRef.current?.contains(event.target as Node)) {
+                setIsEmojiPickerOpen(false);
+            }
+        };
+        const onKey = (event: KeyboardEvent) => {
+            if (event.key === 'Escape') setIsEmojiPickerOpen(false);
+        };
+        document.addEventListener('pointerdown', onPointerDown);
+        document.addEventListener('keydown', onKey);
+        return () => {
+            document.removeEventListener('pointerdown', onPointerDown);
+            document.removeEventListener('keydown', onKey);
+        };
+    }, [isEmojiPickerOpen]);
 
     return (
-        <div className="grid w-full items-center gap-4 sm:grid-cols-[auto_minmax(0,1fr)]">
-            <div className="relative justify-center items-center sm:justify-items-start">
-                <div className="text-sm text-center w-full tracking-[0.2em] text-muted-foreground uppercase">
-                    Emoji
-                </div>
-                <div className="mt-2 flex w-full max-w-[22rem] flex-col items-center gap-3 sm:items-start">
-                    <Button
-                        type="button"
-                        variant="outline"
-                        className="size-16 touch-manipulation text-3xl"
-                        aria-label={`Choose drawing emoji. Current emoji: ${emoji}`}
-                        aria-expanded={!isMobile && isEmojiPickerOpen}
-                        onClick={() => {
-                            if (isMobile) {
-                                mobileEmojiInputRef.current?.focus();
-                                mobileEmojiInputRef.current?.click();
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-3 rounded-2xl bg-card p-3 sticker">
+            <div ref={pickerRef} className="relative">
+                <Button
+                    type="button"
+                    variant="outline"
+                    className="size-14 rounded-xl bg-accent p-0 text-3xl"
+                    aria-label={`Choose drawing emoji. Current emoji: ${emoji}`}
+                    aria-expanded={!isMobile && isEmojiPickerOpen}
+                    onClick={() => {
+                        if (isMobile) {
+                            mobileEmojiInputRef.current?.focus();
+                            mobileEmojiInputRef.current?.click();
+                            return;
+                        }
 
-                                return;
-                            }
-
-                            setIsEmojiPickerOpen((isOpen) => !isOpen);
-                        }}
-                    >
+                        setIsEmojiPickerOpen((isOpen) => !isOpen);
+                    }}
+                >
+                    <span key={emoji} className="animate-pop-in">
                         {emoji}
-                    </Button>
-                    <input
-                        ref={mobileEmojiInputRef}
-                        type="text"
-                        inputMode="text"
-                        autoCapitalize="off"
-                        autoCorrect="off"
-                        spellCheck={false}
-                        enterKeyHint="done"
-                        maxLength={8}
-                        className="pointer-events-none absolute opacity-0"
-                        aria-hidden="true"
-                        tabIndex={-1}
-                        onChange={(event) => {
-                            const nextEmoji = event.target.value.trim();
+                    </span>
+                </Button>
+                <input
+                    ref={mobileEmojiInputRef}
+                    type="text"
+                    inputMode="text"
+                    autoCapitalize="off"
+                    autoCorrect="off"
+                    spellCheck={false}
+                    enterKeyHint="done"
+                    maxLength={8}
+                    className="pointer-events-none absolute opacity-0"
+                    aria-hidden="true"
+                    tabIndex={-1}
+                    onChange={(event) => {
+                        const nextEmoji = event.target.value.trim();
 
-                            if (nextEmoji.length > 0) {
-                                onEmojiChange(nextEmoji);
-                                event.target.value = '';
-                                event.target.blur();
-                            }
-                        }}
-                    />
-                    {!isMobile && isEmojiPickerOpen ? (
-                        <div className="absolute top-full left-1/2 z-[80] mt-3 w-[min(22rem,calc(100vw-2rem))] -translate-x-1/2 overflow-hidden rounded-2xl border border-border bg-background p-2 shadow-xl sm:left-0 sm:translate-x-0">
-                            <EmojiPicker
-                                data={data}
-                                type="native"
-                                width="100%"
-                                onEmojiSelect={handleEmojiSelect}
-                            />
-                        </div>
-                    ) : null}
-                    {!isMobile ? (
-                        <div className="sr-only" aria-live="polite">
-                            Choose an emoji
-                        </div>
-                    ) : null}
-                    {isMobile ? (
-                        <p className="text-center text-sm text-muted-foreground sm:text-left">
-                            Tap the emoji button to use your device keyboard.
-                        </p>
-                    ) : null}
+                        if (nextEmoji.length > 0) {
+                            chooseEmoji(nextEmoji);
+                            event.target.value = '';
+                            event.target.blur();
+                        }
+                    }}
+                />
+                {!isMobile && isEmojiPickerOpen ? (
+                    <div className="absolute top-full left-0 z-[80] mt-3 w-[min(22rem,calc(100vw-2rem))] overflow-hidden rounded-2xl bg-background p-1 sticker">
+                        <EmojiPicker
+                            data={data}
+                            type="native"
+                            width="100%"
+                            onEmojiSelect={(selected: { native: string }) => {
+                                chooseEmoji(selected.native);
+                                setIsEmojiPickerOpen(false);
+                            }}
+                        />
+                    </div>
+                ) : null}
+            </div>
+
+            <div className="min-w-0 flex-1">
+                <div className="mb-1 font-mono text-[0.65rem] font-semibold tracking-[0.2em] text-muted-foreground uppercase">
+                    {isMobile ? 'Tap the big emoji to pick any' : 'Recent'}
+                </div>
+                <div className="flex gap-1 overflow-x-auto pb-1">
+                    {recent.map((item) => (
+                        <button
+                            key={item}
+                            type="button"
+                            onClick={() => chooseEmoji(item)}
+                            aria-label={`Draw with ${item}`}
+                            aria-pressed={item === emoji}
+                            className={cn(
+                                'flex size-9 shrink-0 items-center justify-center rounded-lg text-xl transition-transform outline-none hover:-translate-y-0.5 focus-visible:ring-[3px] focus-visible:ring-ring/50',
+                                item === emoji
+                                    ? 'bg-grin sticker-sm'
+                                    : 'hover:bg-muted',
+                            )}
+                        >
+                            {item}
+                        </button>
+                    ))}
                 </div>
             </div>
-            <div className={"flex flex-col items-start h-full"}>
-                <div className="flex items-center w-full justify-between gap-3 text-left">
-                    <div className="text-sm tracking-[0.2em] text-muted-foreground uppercase">
-                        Size
-                    </div>
-                    <div className="text-sm font-medium">{size}px</div>
+
+            <div className="flex w-full items-center gap-3 sm:w-auto">
+                <div
+                    role="radiogroup"
+                    aria-label="Emoji size"
+                    className="flex rounded-xl border-2 border-sticker bg-muted p-0.5"
+                >
+                    {SIZE_PRESETS.map((preset) => (
+                        <button
+                            key={preset.label}
+                            type="button"
+                            role="radio"
+                            aria-checked={size === preset.value}
+                            onClick={() => onSizeChange(preset.value)}
+                            className={cn(
+                                'h-8 min-w-9 rounded-lg px-2 font-mono text-xs font-bold outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50',
+                                size === preset.value
+                                    ? 'bg-card shadow-[0_2px_0_0_var(--sticker-shadow)]'
+                                    : 'text-muted-foreground hover:text-foreground',
+                            )}
+                        >
+                            {preset.label}
+                        </button>
+                    ))}
                 </div>
                 <input
-                    aria-label="Emoji size"
+                    aria-label="Fine-tune emoji size"
                     type="range"
                     min={50}
                     max={1000}
-                    step={1}
+                    step={10}
                     value={size}
                     onChange={(event) =>
                         onSizeChange(Number(event.target.value))
                     }
-                    className="mt-4 h-8 w-full touch-manipulation accent-primary"
+                    className="h-8 w-full min-w-24 flex-1 touch-manipulation accent-[var(--grin)] sm:w-28"
                 />
             </div>
         </div>

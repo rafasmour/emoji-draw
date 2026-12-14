@@ -1,33 +1,71 @@
+import { EmojiAvatar } from '@/components/emoji/emoji-avatar';
 import { RoomChat } from '@/components/room/room-chat';
-import { RoomUsers } from '@/components/room/room-users';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import {
+    Dialog,
+    DialogClose,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogTitle,
+    DialogTrigger,
+} from '@/components/ui/dialog';
+import {
+    Tooltip,
+    TooltipContent,
+    TooltipTrigger,
+} from '@/components/ui/tooltip';
 import { useSocket } from '@/connection/echo';
+import { useClipboard } from '@/hooks/use-clipboard';
 import { useRoomConnectionLease } from '@/hooks/use-room-connection-lease';
 import { useRoomLeave } from '@/hooks/use-room-leave';
-import { destroyRoom, leaveRoom, startGame } from '@/requests/room/room';
+import { useRoomUsers } from '@/hooks/use-room-users';
+import { cn } from '@/lib/utils';
+import {
+    changeOwner,
+    destroyRoom,
+    kickPlayer,
+    leaveRoom,
+    startGame,
+} from '@/requests/room/room';
 import { rooms as roomIndex } from '@/routes/room';
 import { Room, SharedData } from '@/types';
-import { usePage } from '@inertiajs/react';
-import { configureEcho } from '@laravel/echo-react';
+import { Head, usePage } from '@inertiajs/react';
+import { Check, Copy, CrownIcon, LogOut, Trash2, UserX } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { ToastContainer, toast } from 'react-toastify';
+
+const MAX_OPEN_SEATS_SHOWN = 8;
+const SEAT_TILTS = ['-1.5deg', '1deg', '-0.5deg', '1.5deg'];
+
 export default function Lobby() {
     const props = usePage<SharedData & { room: Room }>().props;
     const defaultRoom: Room = props.room as Room;
-    const currentUser = props.auth.user!;
-    const [room, setRoom] = useState<Room>(defaultRoom);
-    const users = room.users;
+    const currentUserId = String(props.auth.user!.id);
+    const [owner, setOwner] = useState<string>(defaultRoom.owner);
+    const [starting, setStarting] = useState(false);
+    const room = defaultRoom;
+    const settings = room.settings;
+    const { users } = useRoomUsers(room.id, room.users, currentUserId);
+    const isOwner = owner === currentUserId;
+    const ownerName = users.find((user) => user.id === owner)?.name;
+    const canStart = users.length >= 2;
+    const openSeats = Math.max(
+        0,
+        Math.min(settings.cap, MAX_OPEN_SEATS_SHOWN) - users.length,
+    );
+
     useRoomLeave(room.id);
-    useRoomConnectionLease(room.id, props.roomConnection.heartbeatIntervalSeconds);
+    useRoomConnectionLease(
+        room.id,
+        props.roomConnection.heartbeatIntervalSeconds,
+    );
+
     const { listen: listenChangeOwner } = useSocket(
         `room.${room.id}`,
         'ChangeOwner',
-        (e) => {
-            setRoom((prev) => ({
-                ...prev,
-                owner: e.new_owner_id,
-            }));
-        },
+        (e) => setOwner(e.new_owner_id),
     );
     const { listen: listenStart } = useSocket(
         `room.${room.id}`,
@@ -40,50 +78,359 @@ export default function Lobby() {
         `room.${room.id}`,
         'RoomDestroyed',
         () => {
-            toast.error('Room was destroyed.');
+            toast.error('The owner deleted this room.');
             setTimeout(() => {
                 window.location.href = roomIndex().url;
             }, 1200);
         },
     );
+
     useEffect(() => {
         listenStart();
         listenChangeOwner();
         listenRoomDestroyed();
-    });
+    }, [listenStart, listenChangeOwner, listenRoomDestroyed]);
+
+    const handleStart = async () => {
+        setStarting(true);
+        await startGame(room.id);
+        setStarting(false);
+    };
 
     return (
         <>
+            <Head title={`${room.name} lobby`} />
             <ToastContainer position="bottom-right" />
-            <div
-                className={
-                    'flex flex-col md:grid min-h-screen h-screen md:max-h-screen grid-rows-[3fr_1fr_5ft]  md:grid-cols-10 md:grid-rows-5 gap-5 p-10'
+            <div className="min-h-dvh bg-background">
+                <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-6 sm:px-6 lg:py-10">
+                    <header className="flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
+                        <div className="min-w-0 space-y-3">
+                            <p className="font-mono text-xs font-semibold tracking-[0.2em] text-muted-foreground uppercase">
+                                Lobby
+                            </p>
+                            <h1 className="font-display text-4xl leading-none break-all sm:text-5xl">
+                                {room.name}
+                            </h1>
+                            <ul
+                                aria-label="Room settings"
+                                className="flex flex-wrap gap-2"
+                            >
+                                {/* The backend plays rounds 0..rounds inclusive, so one more than the setting. */}
+                                <SettingChip emoji="🔁">
+                                    {settings.rounds + 1} rounds
+                                </SettingChip>
+                                <SettingChip emoji="⏱️">
+                                    {settings.timeLimit}s per round
+                                </SettingChip>
+                                <SettingChip
+                                    emoji={settings.public ? '🌍' : '🔒'}
+                                >
+                                    {settings.public ? 'Public' : 'Private'}
+                                </SettingChip>
+                                <SettingChip emoji="👥">
+                                    Up to {settings.cap} players
+                                </SettingChip>
+                            </ul>
+                        </div>
+                        <RoomCode code={room.id} />
+                    </header>
 
-                }
-            >
-            <RoomUsers
-                roomId={room.id}
-                defaultUsers={users}
-                owner={room.owner}
-                currentUserId={String(currentUser.id)}
-                showScore={false}
-                className={
-                    'md:col-span-7 row-span-5 min-h-[40rem] md:min-h-full flex flex-col gap-4 border border-accent'
-                }
-            />
-            <div className={'md:col-span-3 md:row-span-2 flex flex-col gap-5'}>
-                <Button onClick={() => leaveRoom(room.id)}>Leave</Button>
-                <Button onClick={() => destroyRoom(room.id)}>
-                    Destroy Room
-                </Button>
-                <Button onClick={() => startGame(room.id)}>Start Game</Button>
-            </div>
-            <RoomChat
-                roomId={room.id}
-                defaultChat={room.chat}
-                className={`md:col-span-3 md:row-span-3 h-full min-h-70 w-full`}
-            />
+                    <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
+                        <div className="flex min-w-0 flex-col gap-6">
+                            <section
+                                aria-labelledby="players-heading"
+                                className="rounded-3xl bg-card p-5 sticker sm:p-6"
+                            >
+                                <div className="mb-5 flex items-baseline justify-between gap-3">
+                                    <h2
+                                        id="players-heading"
+                                        className="text-xl font-bold"
+                                    >
+                                        Players
+                                    </h2>
+                                    <span className="font-mono text-sm font-semibold text-muted-foreground tabular-nums">
+                                        {users.length}/{settings.cap}
+                                    </span>
+                                </div>
+                                <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3 xl:grid-cols-4">
+                                    {users.map((user, index) => {
+                                        const isMe = user.id === currentUserId;
+                                        const isRoomOwner = user.id === owner;
+
+                                        return (
+                                            <li
+                                                key={user.id}
+                                                className={cn(
+                                                    'relative flex animate-pop-in flex-col items-center gap-2 rounded-2xl p-4 pt-6 text-center sticker-sm',
+                                                    isMe
+                                                        ? 'bg-accent'
+                                                        : 'bg-card',
+                                                )}
+                                                style={
+                                                    {
+                                                        '--tilt':
+                                                            SEAT_TILTS[
+                                                                index %
+                                                                    SEAT_TILTS.length
+                                                            ],
+                                                    } as React.CSSProperties
+                                                }
+                                            >
+                                                {isRoomOwner && (
+                                                    <span
+                                                        role="img"
+                                                        aria-label="Room owner"
+                                                        className="absolute -top-4 left-1/2 -translate-x-1/2 -rotate-12 text-2xl emoji-cutout"
+                                                    >
+                                                        👑
+                                                    </span>
+                                                )}
+                                                <EmojiAvatar
+                                                    id={user.id}
+                                                    name={user.name}
+                                                    className="size-16 text-3xl"
+                                                />
+                                                <div className="w-full truncate font-semibold">
+                                                    {user.name}
+                                                </div>
+                                                {isMe && <Badge>You</Badge>}
+                                                {isOwner && !isMe && (
+                                                    <div className="flex gap-1">
+                                                        <SeatAction
+                                                            label={`Make ${user.name} the owner`}
+                                                            onClick={() =>
+                                                                changeOwner(
+                                                                    room.id,
+                                                                    user.id,
+                                                                )
+                                                            }
+                                                        >
+                                                            <CrownIcon />
+                                                        </SeatAction>
+                                                        <SeatAction
+                                                            label={`Kick ${user.name}`}
+                                                            onClick={() =>
+                                                                kickPlayer(
+                                                                    room.id,
+                                                                    user.id,
+                                                                )
+                                                            }
+                                                            className="hover:bg-destructive hover:text-destructive-foreground"
+                                                        >
+                                                            <UserX />
+                                                        </SeatAction>
+                                                    </div>
+                                                )}
+                                            </li>
+                                        );
+                                    })}
+                                    {Array.from(
+                                        { length: openSeats },
+                                        (_, index) => (
+                                            <li
+                                                key={`open-${index}`}
+                                                className="flex min-h-40 flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-muted-foreground/35 p-4 text-sm text-muted-foreground"
+                                            >
+                                                <span
+                                                    aria-hidden="true"
+                                                    className="flex size-16 items-center justify-center rounded-full border-2 border-dashed border-muted-foreground/35 text-2xl opacity-60 grayscale"
+                                                >
+                                                    💺
+                                                </span>
+                                                Open seat
+                                            </li>
+                                        ),
+                                    )}
+                                </ul>
+                            </section>
+
+                            <section
+                                aria-label="Game controls"
+                                className="flex flex-col gap-4 rounded-3xl bg-card p-5 sticker sm:flex-row sm:items-center sm:justify-between sm:p-6"
+                            >
+                                {isOwner ? (
+                                    <div className="flex flex-col gap-2">
+                                        <Button
+                                            size="lg"
+                                            className="h-14 px-8 text-lg"
+                                            disabled={!canStart || starting}
+                                            onClick={handleStart}
+                                        >
+                                            <span aria-hidden="true">🎬</span>
+                                            {starting
+                                                ? 'Starting…'
+                                                : 'Start game'}
+                                        </Button>
+                                        {!canStart && (
+                                            <p className="text-sm text-muted-foreground">
+                                                Need at least 2 players. Share
+                                                the room code to invite someone.
+                                            </p>
+                                        )}
+                                    </div>
+                                ) : (
+                                    <div className="flex items-center gap-3">
+                                        <span
+                                            aria-hidden="true"
+                                            className="inline-block animate-bob text-4xl emoji-cutout"
+                                        >
+                                            🍿
+                                        </span>
+                                        <p className="font-semibold">
+                                            Waiting for{' '}
+                                            {ownerName ?? 'the owner'} to start…
+                                        </p>
+                                    </div>
+                                )}
+                                <div className="flex flex-wrap gap-2">
+                                    <Button
+                                        variant="outline"
+                                        onClick={() => leaveRoom(room.id)}
+                                    >
+                                        <LogOut />
+                                        Leave room
+                                    </Button>
+                                    {isOwner && (
+                                        <DeleteRoomDialog
+                                            onConfirm={() =>
+                                                destroyRoom(room.id)
+                                            }
+                                        />
+                                    )}
+                                </div>
+                            </section>
+                        </div>
+
+                        <RoomChat
+                            roomId={room.id}
+                            defaultChat={room.chat}
+                            className="h-[28rem] lg:h-auto lg:max-h-[calc(100dvh-5rem)] lg:min-h-[32rem]"
+                        />
+                    </div>
+                </div>
             </div>
         </>
+    );
+}
+
+function SettingChip({
+    emoji,
+    children,
+}: {
+    emoji: string;
+    children: React.ReactNode;
+}) {
+    return (
+        <li className="inline-flex items-center gap-1.5 rounded-full border-2 border-sticker bg-card px-3 py-1 text-sm font-semibold">
+            <span aria-hidden="true">{emoji}</span>
+            {children}
+        </li>
+    );
+}
+
+function RoomCode({ code }: { code: string }) {
+    const [, copy] = useClipboard();
+    const [copied, setCopied] = useState(false);
+
+    useEffect(() => {
+        if (!copied) return;
+        const timer = setTimeout(() => setCopied(false), 2000);
+        return () => clearTimeout(timer);
+    }, [copied]);
+
+    return (
+        <div className="flex flex-col gap-1.5 md:items-end">
+            <span
+                id="room-code-label"
+                className="font-mono text-xs font-semibold tracking-[0.2em] text-muted-foreground uppercase"
+            >
+                Room code
+            </span>
+            <button
+                type="button"
+                aria-describedby="room-code-label"
+                onClick={async () => setCopied(await copy(code))}
+                className="inline-flex max-w-full items-center gap-3 rounded-xl bg-card px-4 py-2.5 text-left sticker-sm transition-transform outline-none hover:-translate-y-px focus-visible:ring-[3px] focus-visible:ring-ring/50 active:translate-y-px"
+            >
+                <span className="truncate font-mono text-sm font-semibold">
+                    {code}
+                </span>
+                <span
+                    className={cn(
+                        'inline-flex shrink-0 items-center gap-1 text-xs font-bold',
+                        copied ? 'text-success' : 'text-muted-foreground',
+                    )}
+                    aria-live="polite"
+                >
+                    {copied ? (
+                        <>
+                            <Check className="size-4" /> Copied
+                        </>
+                    ) : (
+                        <>
+                            <Copy className="size-4" /> Copy
+                        </>
+                    )}
+                </span>
+            </button>
+        </div>
+    );
+}
+
+function SeatAction({
+    label,
+    onClick,
+    className,
+    children,
+}: {
+    label: string;
+    onClick: () => void;
+    className?: string;
+    children: React.ReactNode;
+}) {
+    return (
+        <Tooltip>
+            <TooltipTrigger asChild>
+                <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    aria-label={label}
+                    onClick={onClick}
+                    className={cn('size-8 rounded-lg', className)}
+                >
+                    {children}
+                </Button>
+            </TooltipTrigger>
+            <TooltipContent>{label}</TooltipContent>
+        </Tooltip>
+    );
+}
+
+function DeleteRoomDialog({ onConfirm }: { onConfirm: () => void }) {
+    return (
+        <Dialog>
+            <DialogTrigger asChild>
+                <Button variant="destructive">
+                    <Trash2 />
+                    Delete room
+                </Button>
+            </DialogTrigger>
+            <DialogContent className="sticker sm:max-w-md">
+                <DialogTitle>Delete this room?</DialogTitle>
+                <DialogDescription>
+                    Everyone in the lobby will be sent back to the rooms list,
+                    and the chat will be gone.
+                </DialogDescription>
+                <DialogFooter className="gap-2">
+                    <DialogClose asChild>
+                        <Button variant="outline">Keep room</Button>
+                    </DialogClose>
+                    <Button variant="destructive" onClick={onConfirm}>
+                        Delete room
+                    </Button>
+                </DialogFooter>
+            </DialogContent>
+        </Dialog>
     );
 }

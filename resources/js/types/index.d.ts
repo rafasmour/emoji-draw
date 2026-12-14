@@ -67,6 +67,7 @@ export interface Room {
         round: number;
         time: number;
         term: string | null;
+        hint?: string | null;
     };
     canvas: Array<{
         x: number;
@@ -78,6 +79,7 @@ export interface Room {
         cap: number;
         password: string;
         public: boolean;
+        rounds: number;
         timeLimit: number;
         rounds: number;
         [key: string]: unknown;

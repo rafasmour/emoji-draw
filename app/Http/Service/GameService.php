@@ -123,6 +123,7 @@ class GameService implements GameServiceInterface
 
     public function finish(Room $room): void
     {
+        $lastTerm = $room->status->term;
         $room->users = $room->users->map(function (RoomUser $userStats) {
             $user = User::find($userStats->id);
             if ($user) {
@@ -163,7 +164,7 @@ class GameService implements GameServiceInterface
         $room->artist = null;
         $room->save();
 
-        broadcast(new GameOver($room));
+        broadcast(new GameOver($room, $lastTerm));
         $this->chatService->broadcastMessage($room, $message);
     }
 
