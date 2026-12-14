@@ -1,4 +1,5 @@
 import { EmojiAvatar } from '@/components/emoji/emoji-avatar';
+import { Emoji, EmojiIcon } from '@/components/emoji/emoji-icon';
 import { Button } from '@/components/ui/button';
 import {
     Tooltip,
@@ -8,7 +9,6 @@ import {
 import { cn } from '@/lib/utils';
 import { changeOwner, kickPlayer } from '@/requests/room/room';
 import { Room } from '@/types';
-import { CrownIcon, UserX } from 'lucide-react';
 
 export interface RoomUsersProps {
     roomId: string;
@@ -49,10 +49,10 @@ export function RoomUsers({
                         <li
                             key={user.id}
                             className={cn(
-                                'relative flex shrink-0 items-center gap-2 rounded-full border-2 bg-card py-1 pr-3 pl-1',
+                                'relative flex shrink-0 items-center gap-2 rounded-full border bg-card py-1 pr-3 pl-1',
                                 user.guessed
                                     ? 'border-success bg-success/15'
-                                    : 'border-sticker',
+                                    : 'border-border',
                                 artist === user.id && 'bg-accent',
                             )}
                         >
@@ -85,17 +85,20 @@ export function RoomUsers({
         <section
             aria-label="Players"
             className={cn(
-                'flex min-h-0 flex-col overflow-hidden rounded-2xl bg-card sticker',
+                'flex min-h-0 flex-col overflow-hidden rounded-2xl bg-card surface',
                 className,
             )}
         >
-            <header className="flex items-center justify-between gap-2 border-b-2 border-border px-4 py-3">
-                <h2 className="font-bold">Players</h2>
+            <header className="flex items-center justify-between gap-2 border-b border-border px-4 py-3">
+                <h2 className="flex items-center gap-2 font-bold">
+                    <EmojiIcon emoji="👥" tone="sky" size="xs" />
+                    Players
+                </h2>
                 <span className="font-mono text-[0.65rem] font-semibold tracking-[0.2em] text-muted-foreground uppercase">
                     {users.length} in room
                 </span>
             </header>
-            <ol className="min-h-0 flex-1 divide-y-2 divide-border/70 overflow-y-auto">
+            <ol className="min-h-0 flex-1 divide-y divide-border overflow-y-auto">
                 {ranked.map((user, index) => {
                     const isArtist = artist === user.id;
 
@@ -137,7 +140,7 @@ export function RoomUsers({
                                         </span>
                                     )}
                                     {currentUserId === user.id && (
-                                        <span className="rounded-full bg-pool px-1.5 text-[0.65rem] font-bold text-white">
+                                        <span className="rounded-full bg-sky px-1.5 text-[0.65rem] font-bold text-ink">
                                             YOU
                                         </span>
                                     )}
@@ -168,7 +171,7 @@ export function RoomUsers({
                                                     changeOwner(roomId, user.id)
                                                 }
                                             >
-                                                <CrownIcon />
+                                                <Emoji>👑</Emoji>
                                             </Button>
                                         </TooltipTrigger>
                                         <TooltipContent>
@@ -181,13 +184,13 @@ export function RoomUsers({
                                                 type="button"
                                                 variant="ghost"
                                                 size="icon"
-                                                className="size-8 hover:text-heart"
+                                                className="size-8 hover:text-cherry"
                                                 aria-label={`Kick ${user.name}`}
                                                 onClick={() =>
                                                     kickPlayer(roomId, user.id)
                                                 }
                                             >
-                                                <UserX />
+                                                <Emoji>🥾</Emoji>
                                             </Button>
                                         </TooltipTrigger>
                                         <TooltipContent>
@@ -211,7 +214,7 @@ function ScoreFlash({ points }: { points?: number }) {
         <span
             key={points}
             aria-hidden="true"
-            className="pointer-events-none absolute right-0 bottom-full mb-1 animate-float-up rounded-full bg-success px-1.5 font-mono text-xs font-bold text-success-foreground sticker-sm"
+            className="pointer-events-none absolute right-0 bottom-full mb-1 animate-float-up rounded-full bg-success px-1.5 font-mono text-xs font-bold text-success-foreground surface-sm"
         >
             +{points}
         </span>

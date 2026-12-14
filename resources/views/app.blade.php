@@ -22,11 +22,11 @@
         {{-- Inline style to set the HTML background color based on our theme in app.css --}}
         <style>
             html {
-                background-color: #f1f3fa;
+                background-color: #f5f8fa;
             }
 
             html.dark {
-                background-color: #14121f;
+                background-color: #15191c;
             }
         </style>
 
@@ -38,7 +38,7 @@
 
         <link rel="preconnect" href="https://fonts.bunny.net">
         <link href="https://fonts.bunny.net/css?family=bagel-fat-one:400|gabarito:400,500,600,700,800|martian-mono:400,600,700&display=swap" rel="stylesheet" />
-        <meta name="theme-color" content="#ffc93c">
+        <meta name="theme-color" content="#ffcc4d">
 
         @viteReactRefresh
         @vite(['resources/js/app.tsx', "resources/js/pages/{$page['component']}.tsx"])

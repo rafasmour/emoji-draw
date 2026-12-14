@@ -6,55 +6,61 @@
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 
 /*
- * "Sticker sheet" theme: emoji-face yellow, ink outlines with hard offset
- * shadows, and a cool keyboard-grey board for emojis to sit on.
+ * Emoji palette: neutrals and hues sampled from emoji artwork itself, so UI
+ * colour sits next to the glyphs without fighting them. The layout stays
+ * quiet (white cards, hairline borders); colour comes from emoji chips,
+ * keycap buttons, player avatars and the hue each round gets.
  */
 :root {
-    --grin: #ffc93c;
-    --ink: #1d1a2f;
-    --pool: #3b6cff;
-    --leaf: #22c55e;
-    --heart: #e5294f;
+    --sun: #ffcc4d;
+    --tangerine: #f4900c;
+    --cherry: #dd2e44;
+    --grape: #aa8ed6;
+    --sky: #55acee;
+    --clover: #78b159;
+    --ink: #292f33;
 
-    --background: #f1f3fa;
+    --background: #f5f8fa;
     --foreground: var(--ink);
     --card: #ffffff;
     --card-foreground: var(--ink);
     --popover: #ffffff;
     --popover-foreground: var(--ink);
-    --primary: var(--grin);
+    --primary: var(--sun);
     --primary-foreground: var(--ink);
-    --secondary: var(--pool);
-    --secondary-foreground: #ffffff;
-    --muted: #e6e9f4;
-    --muted-foreground: #5b5775;
-    --accent: #fff1c7;
+    --secondary: var(--sky);
+    --secondary-foreground: var(--ink);
+    --muted: #edf1f4;
+    --muted-foreground: #66757f;
+    --accent: #edf1f4;
     --accent-foreground: var(--ink);
-    --success: var(--leaf);
-    --success-foreground: #072a14;
-    --destructive: var(--heart);
+    --success: var(--clover);
+    --success-foreground: var(--ink);
+    --destructive: var(--cherry);
     --destructive-foreground: #ffffff;
-    --border: #d9dcea;
-    --input: #cdd1e3;
-    --ring: var(--pool);
-    --chart-1: var(--grin);
-    --chart-2: var(--pool);
-    --chart-3: var(--leaf);
-    --chart-4: #ff8a3d;
-    --chart-5: var(--heart);
+    --border: #e1e8ed;
+    --input: #d3dce3;
+    --ring: var(--sky);
+    --chart-1: var(--sun);
+    --chart-2: var(--sky);
+    --chart-3: var(--clover);
+    --chart-4: var(--grape);
+    --chart-5: var(--tangerine);
     --sidebar: #ffffff;
     --sidebar-foreground: var(--ink);
-    --sidebar-primary: var(--grin);
+    --sidebar-primary: var(--sun);
     --sidebar-primary-foreground: var(--ink);
-    --sidebar-accent: #fff1c7;
+    --sidebar-accent: #edf1f4;
     --sidebar-accent-foreground: var(--ink);
-    --sidebar-border: #d9dcea;
-    --sidebar-ring: var(--pool);
+    --sidebar-border: #e1e8ed;
+    --sidebar-ring: var(--sky);
 
-    --sticker-border: var(--ink);
-    --sticker-shadow: var(--ink);
     --paper: #ffffff;
-    --paper-dot: rgb(29 26 47 / 0.13);
+    --paper-dot: rgb(41 47 51 / 0.1);
+    --key-edge: rgb(41 47 51 / 0.18);
+    --surface-shadow:
+        0 1px 2px 0 rgb(41 47 51 / 0.04), 0 12px 32px -16px rgb(41 47 51 / 0.18);
+    --surface-shadow-sm: 0 1px 2px 0 rgb(41 47 51 / 0.06);
 
     --font-sans:
         'Gabarito', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji',
@@ -67,58 +73,47 @@
         'Martian Mono', ui-monospace, monospace, 'Apple Color Emoji',
         'Segoe UI Emoji', 'Noto Color Emoji';
     --radius: 0.875rem;
-    --shadow-2xs: 0 1px 0 0 rgb(29 26 47 / 0.06);
-    --shadow-xs: 0 1px 2px 0 rgb(29 26 47 / 0.08);
-    --shadow-sm: 0 2px 6px -1px rgb(29 26 47 / 0.1);
-    --shadow: 0 2px 6px -1px rgb(29 26 47 / 0.1);
-    --shadow-md: 0 6px 14px -4px rgb(29 26 47 / 0.14);
-    --shadow-lg: 0 12px 24px -8px rgb(29 26 47 / 0.18);
-    --shadow-xl: 0 20px 36px -12px rgb(29 26 47 / 0.22);
-    --shadow-2xl: 0 28px 56px -16px rgb(29 26 47 / 0.3);
+    --shadow-2xs: 0 1px 0 0 rgb(41 47 51 / 0.05);
+    --shadow-xs: 0 1px 2px 0 rgb(41 47 51 / 0.06);
+    --shadow-sm: 0 2px 6px -1px rgb(41 47 51 / 0.08);
+    --shadow: 0 2px 6px -1px rgb(41 47 51 / 0.08);
+    --shadow-md: 0 6px 14px -4px rgb(41 47 51 / 0.12);
+    --shadow-lg: 0 12px 24px -8px rgb(41 47 51 / 0.16);
+    --shadow-xl: 0 20px 36px -12px rgb(41 47 51 / 0.2);
+    --shadow-2xl: 0 28px 56px -16px rgb(41 47 51 / 0.26);
     --tracking-normal: 0em;
     --spacing: 0.25rem;
 }
 
 .dark {
-    --grin: #ffcc4d;
-    --pool: #6b8cff;
-    --leaf: #34d27f;
-    --heart: #ff5c7a;
+    --cherry: #f0566a;
 
-    --background: #14121f;
-    --foreground: #f4f2ff;
-    --card: #1e1b2d;
-    --card-foreground: #f4f2ff;
-    --popover: #1e1b2d;
-    --popover-foreground: #f4f2ff;
-    --primary: var(--grin);
-    --primary-foreground: #1d1a2f;
-    --secondary: var(--pool);
-    --secondary-foreground: #0f0d1a;
-    --muted: #2a2740;
-    --muted-foreground: #aaa5c6;
-    --accent: #2f2b47;
-    --accent-foreground: #f4f2ff;
-    --success: var(--leaf);
-    --success-foreground: #06240f;
-    --destructive: var(--heart);
-    --destructive-foreground: #1d1a2f;
-    --border: #34304a;
-    --input: #403b5a;
-    --ring: var(--pool);
-    --sidebar: #181626;
-    --sidebar-foreground: #f4f2ff;
-    --sidebar-primary: var(--grin);
-    --sidebar-primary-foreground: #1d1a2f;
-    --sidebar-accent: #2a2740;
-    --sidebar-accent-foreground: #f4f2ff;
-    --sidebar-border: #34304a;
-    --sidebar-ring: var(--pool);
+    --background: #15191c;
+    --foreground: #f5f8fa;
+    --card: #1e2428;
+    --card-foreground: #f5f8fa;
+    --popover: #1e2428;
+    --popover-foreground: #f5f8fa;
+    --primary-foreground: #292f33;
+    --muted: #262d32;
+    --muted-foreground: #99aab5;
+    --accent: #2a3237;
+    --accent-foreground: #f5f8fa;
+    --destructive-foreground: #15191c;
+    --border: #2f383e;
+    --input: #3a444b;
+    --sidebar: #1a1f23;
+    --sidebar-foreground: #f5f8fa;
+    --sidebar-accent: #262d32;
+    --sidebar-accent-foreground: #f5f8fa;
+    --sidebar-border: #2f383e;
 
-    --sticker-border: #4a4466;
-    --sticker-shadow: #07060d;
-    --paper: #232036;
-    --paper-dot: rgb(244 242 255 / 0.12);
+    --paper: #1b2125;
+    --paper-dot: rgb(245 248 250 / 0.09);
+    --key-edge: rgb(0 0 0 / 0.38);
+    --surface-shadow:
+        0 1px 2px 0 rgb(0 0 0 / 0.3), 0 12px 32px -16px rgb(0 0 0 / 0.6);
+    --surface-shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.3);
 
     --shadow-xs: 0 1px 2px 0 rgb(0 0 0 / 0.3);
     --shadow-sm: 0 2px 6px -1px rgb(0 0 0 / 0.35);
@@ -163,13 +158,14 @@
     --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
     --color-sidebar-border: var(--sidebar-border);
     --color-sidebar-ring: var(--sidebar-ring);
-    --color-grin: var(--grin);
+    --color-sun: var(--sun);
+    --color-tangerine: var(--tangerine);
+    --color-cherry: var(--cherry);
+    --color-grape: var(--grape);
+    --color-sky: var(--sky);
+    --color-clover: var(--clover);
     --color-ink: var(--ink);
-    --color-pool: var(--pool);
-    --color-leaf: var(--leaf);
-    --color-heart: var(--heart);
     --color-paper: var(--paper);
-    --color-sticker: var(--sticker-border);
 
     --font-sans: var(--font-sans);
     --font-display: var(--font-display);
@@ -230,11 +226,11 @@
     @keyframes tile-flip {
         0% {
             transform: rotateX(90deg) translateY(-6px);
-            background-color: var(--grin);
+            background-color: var(--round, var(--sun));
         }
         60% {
             transform: rotateX(-12deg);
-            background-color: var(--grin);
+            background-color: var(--round, var(--sun));
         }
         100% {
             transform: rotateX(0);
@@ -353,15 +349,32 @@
     }
 }
 
-/* A card that looks like a die-cut sticker: ink outline, hard offset shadow. */
-@utility sticker {
-    border: 2px solid var(--sticker-border);
-    box-shadow: 4px 4px 0 0 var(--sticker-shadow);
+/* Quiet card surface: hairline border, soft lift. */
+@utility surface {
+    border: 1px solid var(--border);
+    box-shadow: var(--surface-shadow);
 }
 
-@utility sticker-sm {
-    border: 2px solid var(--sticker-border);
-    box-shadow: 2px 2px 0 0 var(--sticker-shadow);
+@utility surface-sm {
+    border: 1px solid var(--border);
+    box-shadow: var(--surface-shadow-sm);
+}
+
+/* Emoji-keyboard key: flat fill with a darker bottom edge that presses in. */
+@utility keycap {
+    box-shadow:
+        inset 0 -3px 0 0 var(--key-edge),
+        0 1px 2px 0 rgb(41 47 51 / 0.08);
+    transition:
+        transform 120ms ease,
+        box-shadow 120ms ease,
+        filter 120ms ease,
+        background-color 120ms ease;
+
+    &:active:not(:disabled) {
+        box-shadow: inset 0 -1px 0 0 var(--key-edge);
+        transform: translateY(2px);
+    }
 }
 
 /* White die-cut outline around an emoji glyph. */
@@ -406,20 +419,20 @@
     }
 }
 
-/* react-toastify, restyled to match the sticker cards. */
+/* react-toastify, restyled to match the cards. */
 :root {
     --toastify-font-family: var(--font-sans);
     --toastify-color-light: var(--card);
     --toastify-text-color-light: var(--card-foreground);
-    --toastify-color-success: var(--leaf);
-    --toastify-color-error: var(--heart);
-    --toastify-color-info: var(--pool);
-    --toastify-color-warning: var(--grin);
-    --toastify-toast-bd-radius: 14px;
+    --toastify-color-success: var(--clover);
+    --toastify-color-error: var(--cherry);
+    --toastify-color-info: var(--sky);
+    --toastify-color-warning: var(--sun);
+    --toastify-toast-bd-radius: 16px;
 }
 
 .Toastify__toast {
-    border: 2px solid var(--sticker-border);
-    box-shadow: 3px 3px 0 0 var(--sticker-shadow);
+    border: 1px solid var(--border);
+    box-shadow: var(--surface-shadow);
     font-weight: 600;
 }

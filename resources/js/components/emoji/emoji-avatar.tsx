@@ -16,7 +16,7 @@ export function EmojiAvatar({ id, name, className }: EmojiAvatarProps) {
             aria-label={name ? `${name}'s avatar` : undefined}
             aria-hidden={name ? undefined : true}
             className={cn(
-                'inline-flex size-10 shrink-0 items-center justify-center rounded-full border-2 border-sticker text-xl leading-none select-none',
+                'inline-flex size-10 shrink-0 items-center justify-center rounded-full border border-border text-xl leading-none select-none',
                 className,
             )}
             style={{ backgroundColor: color }}

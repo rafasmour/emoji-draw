@@ -63,7 +63,7 @@ export function RoomCanvasArtistTools({
     }, [isEmojiPickerOpen]);
 
     return (
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-3 rounded-2xl bg-card p-3 sticker">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-3 rounded-2xl bg-card p-3 surface">
             <div ref={pickerRef} className="relative">
                 <Button
                     type="button"
@@ -108,7 +108,7 @@ export function RoomCanvasArtistTools({
                     }}
                 />
                 {!isMobile && isEmojiPickerOpen ? (
-                    <div className="absolute top-full left-0 z-[80] mt-3 w-[min(22rem,calc(100vw-2rem))] overflow-hidden rounded-2xl bg-background p-1 sticker">
+                    <div className="absolute top-full left-0 z-[80] mt-3 w-[min(22rem,calc(100vw-2rem))] overflow-hidden rounded-2xl bg-background p-1 surface">
                         <EmojiPicker
                             data={data}
                             type="native"
@@ -124,7 +124,9 @@ export function RoomCanvasArtistTools({
 
             <div className="min-w-0 flex-1">
                 <div className="mb-1 font-mono text-[0.65rem] font-semibold tracking-[0.2em] text-muted-foreground uppercase">
-                    {isMobile ? 'Tap the big emoji to pick any' : 'Recent'}
+                    {isMobile
+                        ? '👆 Tap the big emoji to pick any'
+                        : '🕘 Recent'}
                 </div>
                 <div className="flex gap-1 overflow-x-auto pb-1">
                     {recent.map((item) => (
@@ -137,7 +139,7 @@ export function RoomCanvasArtistTools({
                             className={cn(
                                 'flex size-9 shrink-0 items-center justify-center rounded-lg text-xl transition-transform outline-none hover:-translate-y-0.5 focus-visible:ring-[3px] focus-visible:ring-ring/50',
                                 item === emoji
-                                    ? 'bg-grin sticker-sm'
+                                    ? 'keycap bg-[var(--round,var(--sun))]'
                                     : 'hover:bg-muted',
                             )}
                         >
@@ -151,7 +153,7 @@ export function RoomCanvasArtistTools({
                 <div
                     role="radiogroup"
                     aria-label="Emoji size"
-                    className="flex rounded-xl border-2 border-sticker bg-muted p-0.5"
+                    className="flex rounded-xl border border-border bg-muted p-0.5"
                 >
                     {SIZE_PRESETS.map((preset) => (
                         <button
@@ -163,7 +165,7 @@ export function RoomCanvasArtistTools({
                             className={cn(
                                 'h-8 min-w-9 rounded-lg px-2 font-mono text-xs font-bold outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50',
                                 size === preset.value
-                                    ? 'bg-card shadow-[0_2px_0_0_var(--sticker-shadow)]'
+                                    ? 'bg-card shadow-[inset_0_-2px_0_0_var(--key-edge)]'
                                     : 'text-muted-foreground hover:text-foreground',
                             )}
                         >
@@ -181,7 +183,7 @@ export function RoomCanvasArtistTools({
                     onChange={(event) =>
                         onSizeChange(Number(event.target.value))
                     }
-                    className="h-8 w-full min-w-24 flex-1 touch-manipulation accent-[var(--grin)] sm:w-28"
+                    className="h-8 w-full min-w-24 flex-1 touch-manipulation accent-[var(--round,var(--sun))] sm:w-28"
                 />
             </div>
         </div>

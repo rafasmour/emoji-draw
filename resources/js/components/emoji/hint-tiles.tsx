@@ -46,11 +46,11 @@ export function HintTiles({
                             <span
                                 key={`${wordIndex}-${charIndex}-${char}`}
                                 className={cn(
-                                    'inline-flex items-center justify-center border-2 font-mono font-bold uppercase',
+                                    'inline-flex items-center justify-center border font-mono font-bold uppercase',
                                     TILE_SIZES[size],
                                     blank
-                                        ? 'border-dashed border-muted-foreground/40 bg-muted/60'
-                                        : 'animate-tile-flip border-sticker bg-card shadow-[0_2px_0_0_var(--sticker-shadow)]',
+                                        ? 'border-dashed border-muted-foreground/35 bg-muted/70'
+                                        : 'animate-tile-flip border-border bg-card shadow-[inset_0_-3px_0_0_var(--key-edge)]',
                                 )}
                                 style={
                                     !blank && stagger

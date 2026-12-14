@@ -25,16 +25,57 @@ const AVATAR_EMOJIS = [
     '👾',
 ];
 
+// Pale washes of the palette hues, light enough to read in both themes.
 const AVATAR_COLORS = [
-    '#FFE08A',
-    '#BFD3FF',
-    '#B8F0CF',
-    '#FFC6D3',
-    '#E2CCFF',
-    '#FFD3B0',
-    '#C4EEF5',
-    '#F4F0A8',
+    '#FFEBB0',
+    '#CFE6FA',
+    '#E4DAF3',
+    '#D9EACD',
+    '#FCDDB5',
+    '#F8CDD3',
 ];
+
+export type Tone =
+    | 'sun'
+    | 'sky'
+    | 'grape'
+    | 'clover'
+    | 'tangerine'
+    | 'cherry'
+    | 'neutral';
+
+/** Light tint behind an emoji or a block of content. */
+export const TONE_WASH: Record<Tone, string> = {
+    sun: 'bg-sun/25',
+    sky: 'bg-sky/20',
+    grape: 'bg-grape/25',
+    clover: 'bg-clover/25',
+    tangerine: 'bg-tangerine/20',
+    cherry: 'bg-cherry/15',
+    neutral: 'bg-muted',
+};
+
+/** Solid fill; every hue reads with ink text except cherry. */
+export const TONE_FILL: Record<Tone, string> = {
+    sun: 'bg-sun text-ink',
+    sky: 'bg-sky text-ink',
+    grape: 'bg-grape text-ink',
+    clover: 'bg-clover text-ink',
+    tangerine: 'bg-tangerine text-ink',
+    cherry: 'bg-cherry text-white',
+    neutral: 'bg-muted text-foreground',
+};
+
+// Cherry is left out: red already means "time is running out".
+const ROUND_TONES: Tone[] = ['sun', 'sky', 'grape', 'clover', 'tangerine'];
+
+/** A stable hue for anything with an id, such as a room card. */
+export const toneFor = (id: string): Tone =>
+    ROUND_TONES[hash(id) % ROUND_TONES.length];
+
+/** Each round (1-based) gets its own hue. */
+export const roundTone = (round: number): Tone =>
+    ROUND_TONES[(Math.max(round, 1) - 1) % ROUND_TONES.length];
 
 export const CELEBRATION_EMOJIS = [
     '🎉',

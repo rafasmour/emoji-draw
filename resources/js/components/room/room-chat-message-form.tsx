@@ -56,7 +56,7 @@ export function RoomChatMessageForm({
                 disabled={disabled}
                 className={cn(
                     'h-11 text-base',
-                    shaking && 'border-heart',
+                    shaking && 'border-cherry',
                     inputClassName,
                 )}
             />

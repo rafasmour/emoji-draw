@@ -1,5 +1,4 @@
 import { InertiaLinkProps } from '@inertiajs/react';
-import { LucideIcon } from 'lucide-react';
 import React from 'react';
 
 export interface Auth {
@@ -19,7 +18,7 @@ export interface NavGroup {
 export interface NavItem {
     title: string;
     href: NonNullable<InertiaLinkProps['href']>;
-    icon?: LucideIcon | null;
+    emoji?: string | null;
     isActive?: boolean;
 }
 

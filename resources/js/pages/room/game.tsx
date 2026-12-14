@@ -3,7 +3,9 @@ import {
     EmojiBurstLayer,
     useEmojiBursts,
 } from '@/components/emoji/emoji-burst';
+import { Emoji, EmojiIcon } from '@/components/emoji/emoji-icon';
 import { HintTiles } from '@/components/emoji/hint-tiles';
+import { toastIcon } from '@/components/emoji/toast-icon';
 import { RoomCanvas } from '@/components/room/room-canvas';
 import { RoomChat } from '@/components/room/room-chat';
 import { RoomChatMessageForm } from '@/components/room/room-chat-message-form';
@@ -25,14 +27,19 @@ import { useSocket } from '@/connection/echo';
 import { useRoomConnectionLease } from '@/hooks/use-room-connection-lease';
 import { useRoomLeave } from '@/hooks/use-room-leave';
 import { useRoomUsers } from '@/hooks/use-room-users';
-import { ARTIST_EMOJIS, hintWords, termWords } from '@/lib/emoji';
+import {
+    ARTIST_EMOJIS,
+    TONE_FILL,
+    hintWords,
+    roundTone,
+    termWords,
+} from '@/lib/emoji';
 import { cn } from '@/lib/utils';
 import { leaveRoom, sendGuess } from '@/requests/room/room';
 import { rooms } from '@/routes/room/';
 import { Room, SharedData } from '@/types';
 import { Head, router, usePage } from '@inertiajs/react';
-import { ArrowLeft } from 'lucide-react';
-import { FormEvent, useCallback, useRef, useState } from 'react';
+import { CSSProperties, FormEvent, useCallback, useRef, useState } from 'react';
 import { ToastContainer, toast } from 'react-toastify';
 
 // RoundHandler plays rounds 0..settings.rounds inclusive, so one more than the setting.
@@ -242,46 +249,57 @@ export default function Game() {
           ? termWords(solvedTerm)
           : hintWords(hint);
     const artistName = nameOf(artist);
+    const tone = roundTone(round + 1);
     const myPop = pops.find((pop) => pop.tone === 'me');
     const feedPops = pops.filter((pop) => pop.tone !== 'me');
 
     return (
         <>
             <Head title={`Round ${round + 1} · ${room.name}`} />
-            <ToastContainer position="bottom-right" />
-            <main className="mx-auto flex min-h-dvh max-w-[1500px] flex-col gap-3 p-3 sm:gap-4 sm:p-4 xl:h-dvh xl:overflow-hidden">
-                <header className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-2xl bg-card px-2 py-2 sticker sm:flex-nowrap sm:px-3">
+            <ToastContainer position="bottom-right" icon={toastIcon} />
+            <main
+                className="mx-auto flex min-h-dvh max-w-[1500px] flex-col gap-3 p-3 sm:gap-4 sm:p-4 xl:h-dvh xl:overflow-hidden"
+                style={{ '--round': `var(--${tone})` } as CSSProperties}
+            >
+                <header className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-2xl bg-card px-2 py-2 surface sm:flex-nowrap sm:px-3">
                     <Button
-                        variant="ghost"
+                        variant="outline"
                         size="icon"
-                        aria-label="Leave room"
+                        aria-label="Leave game"
                         onClick={() => setConfirmLeave(true)}
                     >
-                        <ArrowLeft />
+                        <Emoji>🚪</Emoji>
                     </Button>
-                    <div className="min-w-0 shrink-0">
-                        <div className="max-w-40 truncate font-mono text-[0.65rem] font-semibold tracking-[0.2em] text-muted-foreground uppercase">
-                            {room.name}
-                        </div>
-                        <div className="font-display text-2xl leading-none">
-                            Round {round + 1}
-                            <span className="font-sans text-base font-bold text-muted-foreground">
-                                {' '}
-                                / {totalRounds}
-                            </span>
+                    <div className="flex min-w-0 shrink-0 items-center gap-2.5">
+                        <span
+                            key={round}
+                            className={cn(
+                                'inline-flex h-10 min-w-10 keycap animate-pop-in items-center justify-center rounded-xl px-2 font-display text-2xl',
+                                TONE_FILL[tone],
+                            )}
+                        >
+                            {round + 1}
+                        </span>
+                        <div className="min-w-0">
+                            <div className="max-w-40 truncate text-xs font-semibold text-muted-foreground">
+                                {room.name}
+                            </div>
+                            <div className="text-sm font-bold">
+                                Round {round + 1} of {totalRounds}
+                            </div>
                         </div>
                     </div>
                     <div className="order-last flex w-full flex-col items-center gap-1 pb-1 sm:order-none sm:w-auto sm:flex-1 sm:pb-0">
                         <div className="font-mono text-[0.65rem] font-semibold tracking-[0.2em] text-muted-foreground uppercase">
                             {isArtist
                                 ? '🤫 Your phrase · only you can see it'
-                                : 'Guess the phrase'}
+                                : '🤔 Guess the phrase'}
                         </div>
                         {words.length > 0 ? (
                             <HintTiles words={words} stagger={isArtist} />
                         ) : (
                             <div className="h-10 content-center text-sm font-semibold text-muted-foreground">
-                                Next phrase coming up…
+                                ⏳ Next phrase coming up…
                             </div>
                         )}
                     </div>
@@ -311,7 +329,7 @@ export default function Game() {
                                     <div className="flex h-full items-center justify-center p-4">
                                         <div
                                             key={myPop.id}
-                                            className="animate-slam rounded-3xl bg-leaf px-7 py-5 text-center text-ink sticker [--tilt:-3deg]"
+                                            className="animate-slam rounded-3xl bg-clover px-7 py-5 text-center text-ink surface [--tilt:-3deg]"
                                         >
                                             <div className="font-display text-4xl leading-none sm:text-5xl">
                                                 {myPop.title}
@@ -331,7 +349,7 @@ export default function Game() {
                                     {feedPops.map((pop) => (
                                         <div
                                             key={pop.id}
-                                            className="flex animate-pop-in items-center gap-2 rounded-full bg-card px-4 py-1.5 text-sm font-bold sticker-sm"
+                                            className="flex animate-pop-in items-center gap-2 rounded-full bg-card px-4 py-1.5 text-sm font-bold surface-sm"
                                         >
                                             <span aria-hidden="true">
                                                 {pop.tone === 'artist'
@@ -422,6 +440,7 @@ export default function Game() {
 
             <Dialog open={confirmLeave} onOpenChange={setConfirmLeave}>
                 <DialogContent>
+                    <EmojiIcon emoji="🚪" tone="cherry" size="lg" />
                     <DialogTitle>Leave this game?</DialogTitle>
                     <DialogDescription>
                         You'll lose your points from this game and go back to
@@ -429,13 +448,15 @@ export default function Game() {
                     </DialogDescription>
                     <DialogFooter className="gap-2">
                         <DialogClose asChild>
-                            <Button variant="outline">Keep playing</Button>
+                            <Button variant="outline">
+                                <Emoji>🎮</Emoji> Keep playing
+                            </Button>
                         </DialogClose>
                         <Button
                             variant="destructive"
                             onClick={() => leaveRoom(room.id)}
                         >
-                            Leave game
+                            <Emoji>🚪</Emoji> Leave game
                         </Button>
                     </DialogFooter>
                 </DialogContent>

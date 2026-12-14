@@ -1,3 +1,4 @@
+import { Emoji } from '@/components/emoji/emoji-icon';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -21,10 +22,12 @@ export default function TwoFactorChallenge() {
         title: string;
         description: string;
         toggleText: string;
+        emoji: string;
     }>(() => {
         if (showRecoveryInput) {
             return {
-                title: 'Recovery Code',
+                title: 'Recovery code',
+                emoji: '🗝️',
                 description:
                     'Please confirm access to your account by entering one of your emergency recovery codes.',
                 toggleText: 'login using an authentication code',
@@ -32,7 +35,8 @@ export default function TwoFactorChallenge() {
         }
 
         return {
-            title: 'Authentication Code',
+            title: 'Authentication code',
+            emoji: '🔢',
             description:
                 'Enter the authentication code provided by your authenticator application.',
             toggleText: 'login using a recovery code',
@@ -47,10 +51,12 @@ export default function TwoFactorChallenge() {
 
     return (
         <AuthLayout
+            emoji={authConfigContent.emoji}
+            tone="grape"
             title={authConfigContent.title}
             description={authConfigContent.description}
         >
-            <Head title="Two-Factor Authentication" />
+            <Head title="Two-factor authentication" />
 
             <div className="space-y-6">
                 <Form
@@ -107,6 +113,7 @@ export default function TwoFactorChallenge() {
                                 className="w-full"
                                 disabled={processing}
                             >
+                                <Emoji>👉</Emoji>
                                 Continue
                             </Button>
 
@@ -114,7 +121,7 @@ export default function TwoFactorChallenge() {
                                 <span>or you can </span>
                                 <button
                                     type="button"
-                                    className="cursor-pointer text-foreground underline decoration-neutral-300 underline-offset-4 transition-colors duration-300 ease-out hover:decoration-current! dark:decoration-neutral-500"
+                                    className="cursor-pointer font-semibold text-foreground underline decoration-sky/60 decoration-2 underline-offset-4 transition-colors duration-300 ease-out hover:decoration-current!"
                                     onClick={() =>
                                         toggleRecoveryMode(clearErrors)
                                     }

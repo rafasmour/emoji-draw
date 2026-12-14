@@ -1,3 +1,4 @@
+import { Emoji } from '@/components/emoji/emoji-icon';
 import {
     DropdownMenuGroup,
     DropdownMenuItem,
@@ -10,7 +11,6 @@ import { login, logout, register } from '@/routes';
 import { edit } from '@/routes/profile';
 import { type User } from '@/types';
 import { Link, router } from '@inertiajs/react';
-import { LogIn, LogOut, Settings, UserPlus } from 'lucide-react';
 
 interface UserMenuContentProps {
     user: User;
@@ -35,14 +35,24 @@ export function UserMenuContent({ user }: UserMenuContentProps) {
                 <DropdownMenuSeparator />
                 <DropdownMenuGroup>
                     <DropdownMenuItem asChild>
-                        <Link className="block w-full" href={login()} as="button" onClick={cleanup}>
-                            <LogIn className="mr-2" />
+                        <Link
+                            className="block w-full"
+                            href={login()}
+                            as="button"
+                            onClick={cleanup}
+                        >
+                            <Emoji className="mr-2">🔑</Emoji>
                             Log in
                         </Link>
                     </DropdownMenuItem>
                     <DropdownMenuItem asChild>
-                        <Link className="block w-full" href={register()} as="button" onClick={cleanup}>
-                            <UserPlus className="mr-2" />
+                        <Link
+                            className="block w-full"
+                            href={register()}
+                            as="button"
+                            onClick={cleanup}
+                        >
+                            <Emoji className="mr-2">✍️</Emoji>
                             Create account
                         </Link>
                     </DropdownMenuItem>
@@ -68,7 +78,7 @@ export function UserMenuContent({ user }: UserMenuContentProps) {
                         prefetch
                         onClick={cleanup}
                     >
-                        <Settings className="mr-2" />
+                        <Emoji className="mr-2">⚙️</Emoji>
                         Settings
                     </Link>
                 </DropdownMenuItem>
@@ -82,7 +92,7 @@ export function UserMenuContent({ user }: UserMenuContentProps) {
                     onClick={handleLogout}
                     data-test="logout-button"
                 >
-                    <LogOut className="mr-2" />
+                    <Emoji className="mr-2">👋</Emoji>
                     Log out
                 </Link>
             </DropdownMenuItem>

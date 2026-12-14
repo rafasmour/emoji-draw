@@ -1,3 +1,4 @@
+import { Emoji } from '@/components/emoji/emoji-icon';
 import HeadingSmall from '@/components/heading-small';
 import TwoFactorRecoveryCodes from '@/components/two-factor-recovery-codes';
 import TwoFactorSetupModal from '@/components/two-factor-setup-modal';
@@ -9,7 +10,6 @@ import SettingsLayout from '@/layouts/settings/layout';
 import { disable, enable, show } from '@/routes/two-factor';
 import { type BreadcrumbItem } from '@/types';
 import { Form, Head } from '@inertiajs/react';
-import { ShieldBan, ShieldCheck } from 'lucide-react';
 import { useState } from 'react';
 
 interface TwoFactorProps {
@@ -19,7 +19,7 @@ interface TwoFactorProps {
 
 const breadcrumbs: BreadcrumbItem[] = [
     {
-        title: 'Two-Factor Authentication',
+        title: 'Two-factor authentication',
         href: show.url(),
     },
 ];
@@ -42,16 +42,21 @@ export default function TwoFactor({
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
-            <Head title="Two-Factor Authentication" />
+            <Head title="Two-factor authentication" />
             <SettingsLayout>
                 <div className="space-y-6">
                     <HeadingSmall
-                        title="Two-Factor Authentication"
+                        title="Two-factor authentication"
                         description="Manage your two-factor authentication settings"
+                        emoji="🛡️"
+                        tone="grape"
                     />
                     {twoFactorEnabled ? (
                         <div className="flex flex-col items-start justify-start space-y-4">
-                            <Badge variant="default">Enabled</Badge>
+                            <Badge variant="success">
+                                <Emoji>✅</Emoji>
+                                Enabled
+                            </Badge>
                             <p className="text-muted-foreground">
                                 With two-factor authentication enabled, you will
                                 be prompted for a secure, random pin during
@@ -73,7 +78,8 @@ export default function TwoFactor({
                                             type="submit"
                                             disabled={processing}
                                         >
-                                            <ShieldBan /> Disable 2FA
+                                            <Emoji>🚫</Emoji>
+                                            Disable 2FA
                                         </Button>
                                     )}
                                 </Form>
@@ -81,7 +87,10 @@ export default function TwoFactor({
                         </div>
                     ) : (
                         <div className="flex flex-col items-start justify-start space-y-4">
-                            <Badge variant="destructive">Disabled</Badge>
+                            <Badge variant="outline">
+                                <Emoji>💤</Emoji>
+                                Disabled
+                            </Badge>
                             <p className="text-muted-foreground">
                                 When you enable two-factor authentication, you
                                 will be prompted for a secure pin during login.
@@ -94,8 +103,8 @@ export default function TwoFactor({
                                     <Button
                                         onClick={() => setShowSetupModal(true)}
                                     >
-                                        <ShieldCheck />
-                                        Continue Setup
+                                        <Emoji>🛡️</Emoji>
+                                        Continue setup
                                     </Button>
                                 ) : (
                                     <Form
@@ -109,7 +118,7 @@ export default function TwoFactor({
                                                 type="submit"
                                                 disabled={processing}
                                             >
-                                                <ShieldCheck />
+                                                <Emoji>🛡️</Emoji>
                                                 Enable 2FA
                                             </Button>
                                         )}

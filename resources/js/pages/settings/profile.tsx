@@ -5,6 +5,7 @@ import { Transition } from '@headlessui/react';
 import { Form, Head, Link, usePage } from '@inertiajs/react';
 
 import DeleteUser from '@/components/delete-user';
+import { Emoji } from '@/components/emoji/emoji-icon';
 import HeadingSmall from '@/components/heading-small';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
@@ -39,6 +40,8 @@ export default function Profile({
                     <HeadingSmall
                         title="Profile information"
                         description="Update your name and email address"
+                        emoji="👤"
+                        tone="sky"
                     />
 
                     <Form
@@ -98,7 +101,7 @@ export default function Profile({
                                                 <Link
                                                     href={send()}
                                                     as="button"
-                                                    className="text-foreground underline decoration-neutral-300 underline-offset-4 transition-colors duration-300 ease-out hover:decoration-current! dark:decoration-neutral-500"
+                                                    className="font-semibold text-foreground underline decoration-sky/60 decoration-2 underline-offset-4 transition-colors duration-300 ease-out hover:decoration-current!"
                                                 >
                                                     Click here to resend the
                                                     verification email.
@@ -107,10 +110,10 @@ export default function Profile({
 
                                             {status ===
                                                 'verification-link-sent' && (
-                                                <div className="mt-2 text-sm font-medium text-green-600">
-                                                    A new verification link has
-                                                    been sent to your email
-                                                    address.
+                                                <div className="mt-2 flex items-start gap-2 rounded-xl bg-clover/20 px-3 py-2 text-sm font-medium">
+                                                    <Emoji>📬</Emoji>A new
+                                                    verification link has been
+                                                    sent to your email address.
                                                 </div>
                                             )}
                                         </div>
@@ -131,7 +134,8 @@ export default function Profile({
                                         leave="transition ease-in-out"
                                         leaveTo="opacity-0"
                                     >
-                                        <p className="text-sm text-neutral-600">
+                                        <p className="flex items-center gap-1.5 text-sm font-semibold text-muted-foreground">
+                                            <Emoji>✅</Emoji>
                                             Saved
                                         </p>
                                     </Transition>

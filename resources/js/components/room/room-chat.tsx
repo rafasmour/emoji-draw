@@ -1,4 +1,5 @@
 import { EmojiAvatar } from '@/components/emoji/emoji-avatar';
+import { EmojiIcon } from '@/components/emoji/emoji-icon';
 import { RoomChatMessageForm } from '@/components/room/room-chat-message-form';
 import { useSocket } from '@/connection/echo';
 import { cn } from '@/lib/utils';
@@ -99,12 +100,19 @@ export function RoomChat({
         <section
             aria-label={guess ? 'Guesses' : 'Chat'}
             className={cn(
-                'flex min-h-0 flex-col overflow-hidden rounded-2xl bg-card sticker',
+                'flex min-h-0 flex-col overflow-hidden rounded-2xl bg-card surface',
                 className,
             )}
         >
-            <header className="flex items-center justify-between gap-2 border-b-2 border-border px-4 py-3">
-                <h2 className="font-bold">{guess ? 'Guesses' : 'Chat'}</h2>
+            <header className="flex items-center justify-between gap-2 border-b border-border px-4 py-3">
+                <h2 className="flex items-center gap-2 font-bold">
+                    <EmojiIcon
+                        emoji={guess ? '💭' : '💬'}
+                        tone="grape"
+                        size="xs"
+                    />
+                    {guess ? 'Guesses' : 'Chat'}
+                </h2>
                 <span className="font-mono text-[0.65rem] font-semibold tracking-[0.2em] text-muted-foreground uppercase">
                     {guess ? 'Live' : 'Room chat'}
                 </span>
@@ -132,7 +140,7 @@ export function RoomChat({
                             return (
                                 <div
                                     key={index}
-                                    className="flex animate-pop-in items-center gap-2 self-start rounded-xl border-2 border-success bg-success/15 px-3 py-1.5 text-sm font-semibold"
+                                    className="flex animate-pop-in items-center gap-2 self-start rounded-xl border border-success bg-success/15 px-3 py-1.5 text-sm font-semibold"
                                 >
                                     <span aria-hidden="true">✅</span>
                                     <span>
@@ -160,7 +168,7 @@ export function RoomChat({
                                     className={cn(
                                         'min-w-0 rounded-xl rounded-tl-sm border px-3 py-1.5 text-sm break-words',
                                         mine
-                                            ? 'border-grin/70 bg-accent'
+                                            ? 'border-sun/70 bg-accent'
                                             : 'border-border bg-card',
                                     )}
                                 >
@@ -187,7 +195,7 @@ export function RoomChat({
                 )}
             </div>
             {showForm && (
-                <footer className="border-t-2 border-border bg-card p-3">
+                <footer className="border-t border-border bg-card p-3">
                     {lockedMessage ? (
                         <p className="flex h-11 items-center justify-center rounded-xl bg-muted px-3 text-center text-sm font-semibold text-muted-foreground">
                             {lockedMessage}

@@ -1,7 +1,9 @@
 import AppLogoIcon from '@/components/app-logo-icon';
 import { EmojiAvatar } from '@/components/emoji/emoji-avatar';
+import { Emoji, EmojiIcon } from '@/components/emoji/emoji-icon';
 import { PracticeRound } from '@/components/home/practice-round';
 import { Button } from '@/components/ui/button';
+import { type Tone } from '@/lib/emoji';
 import { createRoom } from '@/lib/utils';
 import { login, register } from '@/routes';
 import { rooms } from '@/routes/room';
@@ -9,24 +11,28 @@ import { type SharedData } from '@/types';
 import { Head, Link, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 
-const STEPS = [
+const STEPS: { emoji: string; tone: Tone; title: string; body: string }[] = [
     {
         emoji: '🤫',
+        tone: 'grape',
         title: 'One player gets a secret phrase',
         body: 'Each round a new artist is picked and sees a phrase like “night owl” or “pizza party”.',
     },
     {
         emoji: '🎨',
+        tone: 'sun',
         title: 'They build it out of emoji',
         body: 'Pick any emoji, any size, and stamp it anywhere on the board. Letters and words aren’t allowed.',
     },
     {
         emoji: '🔤',
+        tone: 'sky',
         title: 'Letters drop in as hints',
         body: 'Every 10 seconds another letter of the phrase appears for everyone who’s still guessing.',
     },
     {
         emoji: '🏁',
+        tone: 'clover',
         title: 'Fast guesses score big',
         body: 'Up to 500 points for a quick guess and 100 more for being first. The artist earns half of every guesser’s points.',
     },
@@ -71,12 +77,15 @@ export default function Welcome() {
                                     Log in
                                 </Link>
                                 <Button asChild variant="outline" size="sm">
-                                    <Link href={register()}>Sign up</Link>
+                                    <Link href={register()}>
+                                        <Emoji>✍️</Emoji>
+                                        Sign up
+                                    </Link>
                                 </Button>
                             </>
                         ) : (
                             user && (
-                                <span className="flex items-center gap-2 rounded-full bg-card py-1 pr-3 pl-1 sticker-sm">
+                                <span className="flex items-center gap-2 rounded-full bg-card py-1 pr-3 pl-1 surface-sm">
                                     <EmojiAvatar
                                         id={String(user.id)}
                                         className="size-7 border text-sm"
@@ -97,7 +106,7 @@ export default function Welcome() {
                                 No pencils.
                                 <br />
                                 Just{' '}
-                                <span className="mt-2 inline-block -rotate-3 rounded-2xl bg-grin px-3 pb-1 text-ink sticker">
+                                <span className="mt-2 inline-block -rotate-3 keycap rounded-2xl bg-sun px-3 pb-2 text-ink">
                                     emoji.
                                 </span>
                             </h1>
@@ -112,12 +121,16 @@ export default function Welcome() {
                                     onClick={startRoom}
                                     disabled={creating}
                                 >
+                                    <Emoji>🚀</Emoji>
                                     {creating
                                         ? 'Creating room…'
                                         : 'Start a room'}
                                 </Button>
                                 <Button size="lg" variant="outline" asChild>
-                                    <Link href={rooms().url}>Join a room</Link>
+                                    <Link href={rooms().url}>
+                                        <Emoji>🎮</Emoji>
+                                        Join a room
+                                    </Link>
                                 </Button>
                             </div>
                             {user && (
@@ -152,13 +165,13 @@ export default function Welcome() {
                         <div className="relative">
                             <span
                                 aria-hidden="true"
-                                className="absolute -top-6 -left-4 z-10 hidden animate-bob text-5xl emoji-cutout [--tilt:-14deg] sm:block"
+                                className="absolute top-40 -left-7 z-10 hidden size-16 keycap animate-bob items-center justify-center rounded-2xl bg-grape text-4xl [--tilt:-12deg] sm:flex"
                             >
                                 🎨
                             </span>
                             <span
                                 aria-hidden="true"
-                                className="absolute -right-3 -bottom-5 z-10 hidden animate-bob text-4xl emoji-cutout [--tilt:10deg] [animation-delay:-1.4s] sm:block"
+                                className="absolute -right-4 -bottom-6 z-10 hidden size-14 keycap animate-bob items-center justify-center rounded-2xl bg-sky text-3xl [--tilt:10deg] [animation-delay:-1.4s] sm:flex"
                             >
                                 💬
                             </span>
@@ -170,7 +183,7 @@ export default function Welcome() {
                                 className="mx-auto max-w-xl lg:rotate-[0.6deg]"
                             />
                             <p className="mt-4 text-center text-sm text-muted-foreground">
-                                Try it: type your guess. Spaces and capitals
+                                💡 Try it: type your guess. Spaces and capitals
                                 don’t matter.
                             </p>
                         </div>
@@ -178,7 +191,7 @@ export default function Welcome() {
 
                     <section
                         aria-labelledby="how-it-works"
-                        className="border-y-2 border-sticker bg-card"
+                        className="border-y border-border bg-card"
                     >
                         <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 lg:py-20">
                             <h2
@@ -191,15 +204,14 @@ export default function Welcome() {
                                 {STEPS.map((step, index) => (
                                     <li
                                         key={step.title}
-                                        className="relative rounded-2xl bg-background p-5 sticker odd:rotate-[-0.8deg] even:rotate-[0.8deg]"
+                                        className="relative rounded-2xl bg-background p-5 surface-sm"
                                     >
                                         <div className="flex items-start justify-between">
-                                            <span
-                                                className="text-5xl emoji-cutout"
-                                                aria-hidden="true"
-                                            >
-                                                {step.emoji}
-                                            </span>
+                                            <EmojiIcon
+                                                emoji={step.emoji}
+                                                tone={step.tone}
+                                                size="lg"
+                                            />
                                             <span className="font-mono text-xs font-bold text-muted-foreground">
                                                 {index + 1}/{STEPS.length}
                                             </span>
@@ -216,7 +228,7 @@ export default function Welcome() {
                         </div>
                     </section>
 
-                    <section className="bg-grin text-ink">
+                    <section className="bg-sun text-ink">
                         <div className="mx-auto flex max-w-6xl flex-col items-start gap-6 px-4 py-16 sm:px-6 md:flex-row md:items-center md:justify-between lg:py-20">
                             <div>
                                 <h2 className="font-display text-4xl leading-tight sm:text-5xl">
@@ -231,8 +243,9 @@ export default function Welcome() {
                                 type="button"
                                 onClick={startRoom}
                                 disabled={creating}
-                                className="h-14 shrink-0 rounded-2xl border-2 border-ink bg-ink px-8 text-lg font-bold text-grin shadow-[4px_4px_0_0_#fff] transition-transform outline-none hover:-translate-y-0.5 focus-visible:ring-[3px] focus-visible:ring-ink/40 active:translate-x-[2px] active:translate-y-[2px] active:shadow-none disabled:opacity-60"
+                                className="inline-flex h-14 shrink-0 keycap items-center gap-2 rounded-2xl bg-ink px-8 text-lg font-bold text-white outline-none [--key-edge:rgb(0_0_0/0.55)] hover:brightness-125 focus-visible:ring-[3px] focus-visible:ring-ink/40 disabled:opacity-60"
                             >
+                                <Emoji>🚀</Emoji>
                                 {creating ? 'Creating room…' : 'Start a room'}
                             </button>
                         </div>

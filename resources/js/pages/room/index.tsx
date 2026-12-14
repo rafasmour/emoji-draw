@@ -1,8 +1,10 @@
 import { EmojiAvatar } from '@/components/emoji/emoji-avatar';
+import { Emoji, EmojiIcon } from '@/components/emoji/emoji-icon';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import AppLayout from '@/layouts/app-layout';
-import { generateRoomName } from '@/lib/utils';
+import { TONE_WASH, toneFor } from '@/lib/emoji';
+import { cn, generateRoomName } from '@/lib/utils';
 import { joinRoom } from '@/requests/room/room';
 import { rooms as roomsIndex } from '@/routes/room';
 import {
@@ -12,7 +14,6 @@ import {
     type SharedData,
 } from '@/types';
 import { Head, router, usePage } from '@inertiajs/react';
-import { ChevronLeft, ChevronRight, Plus } from 'lucide-react';
 import * as React from 'react';
 
 const breadcrumbs: BreadcrumbItem[] = [
@@ -83,7 +84,7 @@ export default function RoomIndex() {
                             onClick={createRoom}
                             disabled={creating}
                         >
-                            <Plus />
+                            <Emoji>🚀</Emoji>
                             {creating ? 'Creating…' : 'Create room'}
                         </Button>
                     </div>
@@ -92,7 +93,10 @@ export default function RoomIndex() {
                 {rooms.data.length > 0 ? (
                     <>
                         <div className="flex items-baseline justify-between gap-3">
-                            <h2 className="text-lg font-bold">Public rooms</h2>
+                            <h2 className="flex items-center gap-2.5 text-lg font-bold">
+                                <EmojiIcon emoji="🌍" tone="clover" />
+                                Public rooms
+                            </h2>
                             <span className="font-mono text-sm text-muted-foreground tabular-nums">
                                 {rooms.total} open
                             </span>
@@ -116,7 +120,7 @@ export default function RoomIndex() {
                                     }
                                     disabled={!rooms.prev_page_url}
                                 >
-                                    <ChevronLeft />
+                                    <Emoji>👈</Emoji>
                                     Previous
                                 </Button>
                                 <span className="font-mono text-muted-foreground tabular-nums">
@@ -131,13 +135,13 @@ export default function RoomIndex() {
                                     disabled={!rooms.next_page_url}
                                 >
                                     Next
-                                    <ChevronRight />
+                                    <Emoji>👉</Emoji>
                                 </Button>
                             </nav>
                         )}
                     </>
                 ) : (
-                    <section className="flex flex-1 flex-col items-center justify-center gap-5 rounded-3xl paper-dots px-6 py-14 text-center sticker">
+                    <section className="flex flex-1 flex-col items-center justify-center gap-5 rounded-3xl paper-dots px-6 py-14 text-center surface">
                         <div aria-hidden="true" className="flex gap-4 text-5xl">
                             {['🎨', '🙈', '🦉'].map((emoji, index) => (
                                 <span
@@ -165,7 +169,7 @@ export default function RoomIndex() {
                             onClick={createRoom}
                             disabled={creating}
                         >
-                            <Plus />
+                            <Emoji>🚀</Emoji>
                             Create room
                         </Button>
                     </section>
@@ -181,8 +185,13 @@ function RoomCard({ room }: { room: RoomIndexRow }) {
     const shown = Math.min(count, MAX_AVATARS);
 
     return (
-        <li className="flex flex-col gap-4 rounded-2xl bg-card p-5 sticker transition-transform hover:-translate-y-0.5">
-            <div className="flex items-center justify-between gap-3">
+        <li className="flex flex-col overflow-hidden rounded-2xl bg-card surface transition-transform hover:-translate-y-0.5">
+            <div
+                className={cn(
+                    'flex items-center justify-between gap-3 border-b border-border px-5 py-4',
+                    TONE_WASH[toneFor(room.id)],
+                )}
+            >
                 <div className="flex -space-x-3" aria-hidden="true">
                     {Array.from({ length: shown }, (_, index) => (
                         <EmojiAvatar
@@ -192,30 +201,31 @@ function RoomCard({ room }: { room: RoomIndexRow }) {
                         />
                     ))}
                     {count > MAX_AVATARS && (
-                        <span className="inline-flex size-10 items-center justify-center rounded-full border-2 border-sticker bg-muted font-mono text-xs font-bold">
+                        <span className="inline-flex size-10 items-center justify-center rounded-full border border-border bg-muted font-mono text-xs font-bold">
                             +{count - MAX_AVATARS}
                         </span>
                     )}
                 </div>
-                <span className="inline-flex items-center gap-1 rounded-full border-2 border-sticker px-2.5 py-0.5 font-mono text-xs font-bold tabular-nums">
+                <span className="inline-flex items-center gap-1 rounded-full border border-border bg-card px-2.5 py-0.5 font-mono text-xs font-bold tabular-nums">
                     <span aria-hidden="true">👥</span>
                     <span className="sr-only">Players: </span>
                     {room.players}
                 </span>
             </div>
-            <div className="min-w-0">
+            <div className="min-w-0 px-5 pt-4 pb-4">
                 <h3 className="truncate text-lg font-bold">{room.name}</h3>
                 <p className="text-sm text-muted-foreground">
                     {full ? 'Full right now' : 'Public room'}
                 </p>
             </div>
             <Button
-                className="mt-auto w-full"
+                className="mx-5 mt-auto mb-5 w-auto"
                 variant={full ? 'outline' : 'default'}
                 disabled={full}
                 onClick={() => joinRoom(room.id)}
                 aria-label={full ? `${room.name} is full` : `Join ${room.name}`}
             >
+                <Emoji>{full ? '🈵' : '🎮'}</Emoji>
                 {full ? 'Full' : 'Join'}
             </Button>
         </li>
@@ -241,7 +251,7 @@ function JoinByCode() {
                 htmlFor="room-code"
                 className="font-mono text-xs font-semibold tracking-[0.2em] text-muted-foreground uppercase"
             >
-                Have a room code?
+                🎟️ Have a room code?
             </label>
             <div className="flex gap-2">
                 <Input

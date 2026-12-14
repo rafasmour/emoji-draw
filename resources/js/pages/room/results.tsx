@@ -1,4 +1,5 @@
 import { EmojiAvatar } from '@/components/emoji/emoji-avatar';
+import { Emoji, EmojiIcon } from '@/components/emoji/emoji-icon';
 import { EmojiRain } from '@/components/emoji/emoji-rain';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -7,7 +8,6 @@ import { cn } from '@/lib/utils';
 import { leaveRoom } from '@/requests/room/room';
 import { Room, SharedData } from '@/types';
 import { Head, router, usePage } from '@inertiajs/react';
-import { LogOut, RotateCcw } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 
 interface ResultsRoom {
@@ -27,9 +27,9 @@ interface PodiumSlot {
 
 // Rendered left to right: second, first, third.
 const PODIUM: PodiumSlot[] = [
-    { rank: 1, pedestal: 'h-28 sm:h-32', color: 'bg-[#BFD3FF]', delay: 200 },
-    { rank: 0, pedestal: 'h-40 sm:h-48', color: 'bg-grin', delay: 450 },
-    { rank: 2, pedestal: 'h-20 sm:h-24', color: 'bg-[#FFD3B0]', delay: 0 },
+    { rank: 1, pedestal: 'h-28 sm:h-32', color: 'bg-sky', delay: 200 },
+    { rank: 0, pedestal: 'h-40 sm:h-48', color: 'bg-sun', delay: 450 },
+    { rank: 2, pedestal: 'h-20 sm:h-24', color: 'bg-tangerine', delay: 0 },
 ];
 
 const RAIN_MS = 5500;
@@ -86,7 +86,7 @@ export default function Results() {
                 <div className="mx-auto flex w-full max-w-4xl flex-col gap-10 px-4 py-10 sm:px-6 sm:py-14">
                     <header className="space-y-3 text-center">
                         <p className="font-mono text-xs font-semibold tracking-[0.2em] text-muted-foreground uppercase">
-                            Final scores · {room.name}
+                            🏁 Final scores · {room.name}
                         </p>
                         <h1 className="font-display text-5xl leading-none sm:text-6xl">
                             {!winner
@@ -126,7 +126,7 @@ export default function Results() {
                                             }}
                                         >
                                             {isFirst && (
-                                                <span className="absolute -top-5 z-10 rotate-[-8deg] rounded-full bg-grin px-3 py-0.5 text-xs font-bold text-ink sticker-sm">
+                                                <span className="absolute -top-5 z-10 rotate-[-8deg] rounded-full bg-sun px-3 py-0.5 text-xs font-bold text-ink surface-sm">
                                                     Winner
                                                 </span>
                                             )}
@@ -164,11 +164,11 @@ export default function Results() {
                                         <div
                                             aria-hidden="true"
                                             className={cn(
-                                                'flex w-full origin-bottom animate-rise items-start justify-center rounded-t-2xl pt-3 font-display text-4xl text-ink sticker',
+                                                'flex w-full origin-bottom keycap animate-rise items-start justify-center rounded-t-2xl pt-3 font-display text-4xl text-ink',
                                                 slot.pedestal,
                                                 slot.color,
                                                 isMe &&
-                                                    'outline-4 outline-offset-2 outline-pool',
+                                                    'outline-4 outline-offset-2 outline-foreground',
                                             )}
                                             style={{
                                                 animationDelay: `${slot.delay}ms`,
@@ -184,12 +184,13 @@ export default function Results() {
 
                     <section
                         aria-labelledby="standings-heading"
-                        className="overflow-hidden rounded-3xl bg-card sticker"
+                        className="overflow-hidden rounded-3xl bg-card surface"
                     >
                         <h2
                             id="standings-heading"
-                            className="border-b-2 border-dashed border-border px-5 py-4 text-lg font-bold sm:px-6"
+                            className="flex items-center gap-2.5 border-b border-border px-5 py-4 text-lg font-bold sm:px-6"
                         >
+                            <EmojiIcon emoji="📊" tone="grape" />
                             Full standings
                         </h2>
                         {sorted.length > 0 ? (
@@ -265,7 +266,7 @@ export default function Results() {
                             size="lg"
                             onClick={() => router.visit(`/room/${room.id}`)}
                         >
-                            <RotateCcw />
+                            <Emoji>🛋️</Emoji>
                             Back to lobby
                         </Button>
                         <Button
@@ -273,7 +274,7 @@ export default function Results() {
                             variant="outline"
                             onClick={() => leaveRoom(room.id)}
                         >
-                            <LogOut />
+                            <Emoji>🚪</Emoji>
                             Leave room
                         </Button>
                     </div>

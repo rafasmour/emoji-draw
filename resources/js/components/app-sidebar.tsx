@@ -13,14 +13,13 @@ import {
 import { rooms as roomsIndex } from '@/routes/room';
 import { type NavItem } from '@/types';
 import { Link } from '@inertiajs/react';
-import { BookOpen, DoorOpen, Folder, LayoutGrid } from 'lucide-react';
 import AppLogo from './app-logo';
 
 const mainNavItems: NavItem[] = [
     {
         title: 'Rooms',
         href: roomsIndex().url,
-        icon: DoorOpen,
+        emoji: '🏠',
     },
 ];
 

@@ -10,7 +10,7 @@ import {
     RoundAnnouncement,
     RoundOverlay,
 } from '@/components/room/round-overlay';
-import { hintWords, revealHint } from '@/lib/emoji';
+import { hintWords, revealHint, roundTone } from '@/lib/emoji';
 import { cn } from '@/lib/utils';
 import { FormEvent, useCallback, useEffect, useRef, useState } from 'react';
 
@@ -331,14 +331,19 @@ export function PracticeRound({ player, className }: PracticeRoundProps) {
         <div
             ref={cardRef}
             className={cn(
-                'relative rounded-[1.75rem] bg-card p-3 sticker sm:p-4',
+                'relative rounded-[1.75rem] bg-card p-3 surface sm:p-4',
                 className,
             )}
+            style={
+                {
+                    '--round': `var(--${roundTone((index % PUZZLES.length) + 1)})`,
+                } as React.CSSProperties
+            }
         >
             <div className="flex items-center gap-3 px-1 pb-3">
                 <div className="min-w-0 flex-1">
                     <div className="font-mono text-[0.65rem] font-semibold tracking-[0.2em] text-muted-foreground uppercase">
-                        Practice round
+                        🎯 Practice round
                     </div>
                     <div className="truncate text-sm font-semibold">
                         <span className="font-bold">{puzzle.artist.name}</span>{' '}
@@ -346,7 +351,7 @@ export function PracticeRound({ player, className }: PracticeRoundProps) {
                     </div>
                 </div>
                 <div
-                    className="rounded-full bg-grin px-3 py-1 font-mono text-xs font-bold text-ink tabular-nums sticker-sm"
+                    className="keycap rounded-full bg-[var(--round)] px-3 py-1 font-mono text-xs font-bold text-ink tabular-nums"
                     aria-label={`Your practice score: ${score} points`}
                 >
                     {score} pts
@@ -367,7 +372,7 @@ export function PracticeRound({ player, className }: PracticeRoundProps) {
 
             <div
                 ref={boardRef}
-                className="[container-type:inline-size] relative aspect-[4/3] overflow-hidden rounded-2xl paper-dots sticker-sm"
+                className="[container-type:inline-size] relative aspect-[4/3] overflow-hidden rounded-2xl paper-dots outline-4 outline-[var(--round)] transition-[outline-color] duration-500"
             >
                 {placed.map((stroke, strokeIndex) => (
                     <span
@@ -400,7 +405,7 @@ export function PracticeRound({ player, className }: PracticeRoundProps) {
                     {bubbles.map((bubble) => (
                         <div
                             key={`${bubble.player.id}-${bubble.at}`}
-                            className="flex items-center gap-1.5 rounded-full border-2 border-sticker bg-card py-0.5 pr-3 pl-0.5 text-xs font-semibold duration-200 animate-in fade-in slide-in-from-bottom-2"
+                            className="flex items-center gap-1.5 rounded-full border border-border bg-card py-0.5 pr-3 pl-0.5 text-xs font-semibold duration-200 animate-in fade-in slide-in-from-bottom-2"
                         >
                             <EmojiAvatar
                                 id={bubble.player.id}
@@ -425,14 +430,14 @@ export function PracticeRound({ player, className }: PracticeRoundProps) {
                 >
                     {showBotPop && (
                         <div className="absolute inset-x-0 top-2 flex justify-center">
-                            <div className="flex animate-pop-in items-center gap-2 rounded-full bg-card px-3 py-1 text-sm font-bold sticker-sm">
+                            <div className="flex animate-pop-in items-center gap-2 rounded-full bg-card px-3 py-1 text-sm font-bold surface-sm">
                                 🎉 {botWinner.player.name} got it!
                             </div>
                         </div>
                     )}
                     {earned !== null && (
                         <div className="flex h-full items-center justify-center">
-                            <div className="animate-slam rounded-2xl bg-leaf px-5 py-3 text-center text-ink sticker [--tilt:-3deg]">
+                            <div className="animate-slam rounded-2xl bg-clover px-5 py-3 text-center text-ink surface [--tilt:-3deg]">
                                 <div className="font-display text-3xl leading-none sm:text-4xl">
                                     You got it!
                                 </div>

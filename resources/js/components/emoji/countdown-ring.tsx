@@ -61,7 +61,7 @@ export function CountdownRing({
                     cx="24"
                     cy="24"
                     r={22}
-                    className="fill-card stroke-sticker"
+                    className="fill-card stroke-border"
                     strokeWidth="2"
                 />
                 <circle
@@ -80,7 +80,9 @@ export function CountdownRing({
                     strokeLinecap="round"
                     className={cn(
                         'transition-[stroke-dashoffset,stroke] duration-300 ease-linear',
-                        urgent ? 'stroke-heart' : 'stroke-grin',
+                        urgent
+                            ? 'stroke-cherry'
+                            : 'stroke-[var(--round,var(--sun))]',
                     )}
                     strokeDasharray={circumference}
                     strokeDashoffset={circumference * (1 - progress)}
@@ -89,7 +91,7 @@ export function CountdownRing({
             <span
                 className={cn(
                     'relative font-mono text-sm font-bold tabular-nums',
-                    urgent && 'text-heart',
+                    urgent && 'text-cherry',
                 )}
             >
                 {secondsLeft}

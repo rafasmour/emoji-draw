@@ -137,7 +137,7 @@ export function RoomCanvas({
             <div className="flex min-h-0 flex-1 items-center justify-center xl:[container-type:size]">
                 <div
                     ref={boardRef}
-                    className="[container-type:inline-size] relative aspect-square w-full overflow-hidden rounded-3xl paper-dots sticker xl:h-[min(100cqw,100cqh)] xl:w-[min(100cqw,100cqh)]"
+                    className="[container-type:inline-size] relative aspect-square w-full overflow-hidden rounded-3xl paper-dots surface outline-4 outline-[var(--round,var(--border))] transition-[outline-color] duration-500 xl:h-[min(100cqw,100cqh)] xl:w-[min(100cqw,100cqh)]"
                 >
                     <canvas
                         ref={canvasRef}
@@ -172,7 +172,7 @@ export function RoomCanvas({
                             <span className="block animate-pop-in">
                                 {stamp.emoji}
                             </span>
-                            <span className="absolute top-1/2 left-1/2 size-[1.6em] animate-ripple rounded-full border-[0.06em] border-grin" />
+                            <span className="absolute top-1/2 left-1/2 size-[1.6em] animate-ripple rounded-full border-[0.06em] border-sun" />
                         </span>
                     ))}
 
