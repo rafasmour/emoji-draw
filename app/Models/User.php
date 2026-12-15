@@ -3,17 +3,15 @@
 namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
-use App\Casts\JsonToCollectionCast;
-use App\DataObjects\UserStats;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Notifications\Notifiable;
-use Illuminate\Support\Collection;
 use Laravel\Fortify\TwoFactorAuthenticatable;
 use MongoDB\Laravel\Auth\User as Authenticatable;
 
 /**
- * @property Collection<int, UserStats> $stats
+ * @property array<string, mixed>|null $stats raw lifetime counters; only changed by StatsService's atomic $inc,
+ *                                            read them with StatsServiceInterface::forUser()
  */
 class User extends Authenticatable
 {
@@ -30,12 +28,7 @@ class User extends Authenticatable
         'email',
         'password',
         'preferences',
-        'stats',
         'is_guest',
-    ];
-
-    protected $casts = [
-        'stats' => JsonToCollectionCast::class.':'.UserStats::class,
     ];
 
     /**
@@ -46,6 +39,7 @@ class User extends Authenticatable
     protected $hidden = [
         'password',
         'remember_token',
+        'stats',
     ];
 
     /**
