@@ -43,7 +43,9 @@ export interface User {
     id: number;
     name: string;
     email: string;
-    avatar?: string;
+    /** Storage path of the profile picture; render `avatar_url`. */
+    avatar?: string | null;
+    avatar_url?: string | null;
     is_guest?: boolean;
     created_at: string;
     updated_at: string;
@@ -60,6 +62,7 @@ export interface Room {
         guesses: number;
         correct_guesses: number;
         guessed: boolean;
+        avatar?: string | null;
     }>;
     chat: Array<{
         user_id: string;

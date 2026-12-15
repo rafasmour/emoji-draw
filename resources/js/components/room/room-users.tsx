@@ -59,6 +59,7 @@ export function RoomUsers({
                             <EmojiAvatar
                                 id={user.id}
                                 name={user.name}
+                                src={user.avatar}
                                 className="size-8 border text-base"
                             />
                             <span className="max-w-24 truncate text-sm font-semibold">
@@ -115,7 +116,11 @@ export function RoomUsers({
                                 {index + 1}
                             </span>
                             <div className="relative">
-                                <EmojiAvatar id={user.id} name={user.name} />
+                                <EmojiAvatar
+                                    id={user.id}
+                                    name={user.name}
+                                    src={user.avatar}
+                                />
                                 {(isArtist || user.guessed) && (
                                     <span
                                         aria-hidden="true"

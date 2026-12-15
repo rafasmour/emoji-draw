@@ -60,6 +60,7 @@ class RoomEntranceService implements RoomEntranceServiceInterface
                 guesses: 0,
                 correct_guesses: 0,
                 guessed: false,
+                avatar: $user->avatar_url,
             ));
 
             // A late joiner still gets a turn this round, unless they already drew in it before leaving.

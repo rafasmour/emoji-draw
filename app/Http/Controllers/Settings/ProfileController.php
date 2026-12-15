@@ -45,6 +45,7 @@ class ProfileController extends Controller
         ]);
 
         $user = $request->user();
+        $this->userService->removeAvatar($user);
 
         Auth::logout();
 

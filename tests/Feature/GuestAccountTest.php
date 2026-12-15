@@ -4,7 +4,7 @@ namespace Tests\Feature;
 
 use App\DataObjects\RoomSettings;
 use App\DataObjects\RoomStatus;
-use App\Events\PlayerRenamed;
+use App\Events\PlayerUpdated;
 use App\Models\Room;
 use App\Models\User;
 use Illuminate\Broadcasting\PrivateChannel;
@@ -88,7 +88,7 @@ class GuestAccountTest extends TestCase
 
     public function test_guest_registering_keeps_their_room_seat_and_score(): void
     {
-        Event::fake([PlayerRenamed::class]);
+        Event::fake([PlayerUpdated::class]);
         $guest = $this->makeGuest();
         $other = User::factory()->create(['name' => 'Ben']);
         $room = $this->makeRoom($guest, [$other]);
@@ -104,7 +104,7 @@ class GuestAccountTest extends TestCase
         $this->assertSame('Ben', $room->users->firstWhere('id', $other->id)->name);
         $this->assertSame($guest->id, $room->owner);
 
-        Event::assertDispatched(PlayerRenamed::class, fn (PlayerRenamed $e) => $e->user_id === $guest->id && $e->name === 'Ana');
+        Event::assertDispatched(PlayerUpdated::class, fn (PlayerUpdated $e) => $e->user_id === $guest->id && $e->name === 'Ana');
     }
 
     public function test_guest_cannot_claim_an_email_that_is_already_taken(): void
@@ -177,7 +177,7 @@ class GuestAccountTest extends TestCase
 
     public function test_name_change_updates_the_room_seat_and_broadcasts_it(): void
     {
-        Event::fake([PlayerRenamed::class]);
+        Event::fake([PlayerUpdated::class]);
         $owner = User::factory()->create(['name' => 'Owner']);
         $guest = $this->makeGuest();
         $room = $this->makeRoom($owner, [$guest]);
@@ -191,7 +191,7 @@ class GuestAccountTest extends TestCase
         $this->assertSame('Owner', $room->users->firstWhere('id', $owner->id)->name);
         $this->assertSame(120, $room->users->firstWhere('id', $owner->id)->score);
 
-        Event::assertDispatched(PlayerRenamed::class, function (PlayerRenamed $e) use ($guest, $room) {
+        Event::assertDispatched(PlayerUpdated::class, function (PlayerUpdated $e) use ($guest, $room) {
             return $e->user_id === $guest->id
                 && $e->name === 'Speedy'
                 && $e->broadcastOn() == [new PrivateChannel("room.{$room->id}")];
@@ -200,7 +200,7 @@ class GuestAccountTest extends TestCase
 
     public function test_unchanged_name_or_no_room_does_not_broadcast(): void
     {
-        Event::fake([PlayerRenamed::class]);
+        Event::fake([PlayerUpdated::class]);
         $user = User::factory()->create(['name' => 'Ana']);
         $loner = User::factory()->create(['name' => 'Cy']);
         $this->makeRoom($user);
@@ -213,6 +213,6 @@ class GuestAccountTest extends TestCase
             ->assertSessionHasNoErrors();
 
         $this->assertSame('Cyrus', $loner->fresh()->name);
-        Event::assertNotDispatched(PlayerRenamed::class);
+        Event::assertNotDispatched(PlayerUpdated::class);
     }
 }

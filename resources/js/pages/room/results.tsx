@@ -134,6 +134,7 @@ export default function Results() {
                                                 <EmojiAvatar
                                                     id={user.id}
                                                     name={user.name}
+                                                    src={user.avatar}
                                                     className={cn(
                                                         isFirst
                                                             ? 'size-20 text-4xl'
@@ -222,6 +223,7 @@ export default function Results() {
                                             </span>
                                             <EmojiAvatar
                                                 id={user.id}
+                                                src={user.avatar}
                                                 className="size-10"
                                             />
                                             <div className="min-w-0 flex-1">

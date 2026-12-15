@@ -37,6 +37,7 @@ class RoomService implements RoomServiceInterface
                     'guesses' => 0,
                     'correct_guesses' => 0,
                     'guessed' => false,
+                    'avatar' => $owner->avatar_url,
                 ],
             ],
             'settings' => [

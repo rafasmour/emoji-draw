@@ -3,13 +3,17 @@
 namespace App\Models;
 
 use Database\Factories\UserFactory;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Facades\Storage;
 use MongoDB\Laravel\Auth\User as Authenticatable;
 
 /**
  * @property array<string, mixed>|null $stats raw lifetime counters; only changed by StatsService's atomic $inc,
  *                                            read them with StatsServiceInterface::forUser()
+ * @property ?string $avatar Path of the profile picture on the public disk.
+ * @property-read ?string $avatar_url
  */
 class User extends Authenticatable
 {
@@ -30,6 +34,8 @@ class User extends Authenticatable
         'preferences',
         'is_guest',
     ];
+
+    protected $appends = ['avatar_url'];
 
     /**
      * The attributes that should be hidden for serialization.
@@ -70,5 +76,15 @@ class User extends Authenticatable
             'volume' => (int) ($preferences['volume'] ?? self::DEFAULT_PREFERENCES['volume']),
             'mute' => (bool) ($preferences['mute'] ?? self::DEFAULT_PREFERENCES['mute']),
         ];
+    }
+
+    /**
+     * Public URL of the profile picture, or null when the user has none.
+     */
+    protected function avatarUrl(): Attribute
+    {
+        return Attribute::get(fn (): ?string => $this->avatar
+            ? Storage::disk('public')->url($this->avatar)
+            : null);
     }
 }

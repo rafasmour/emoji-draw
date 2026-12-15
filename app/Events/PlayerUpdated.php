@@ -11,15 +11,17 @@ use Illuminate\Contracts\Broadcasting\ShouldBroadcastNow;
 use Illuminate\Foundation\Events\Dispatchable;
 use Illuminate\Queue\SerializesModels;
 
-class PlayerRenamed implements ShouldBroadcastNow
+class PlayerUpdated implements ShouldBroadcastNow
 {
     use Dispatchable, InteractsWithSockets, SerializesModels;
 
-    public string $event = 'PlayerRenamed';
+    public string $event = 'PlayerUpdated';
 
     public string $user_id;
 
     public string $name;
+
+    public ?string $avatar;
 
     public function __construct(
         User $user,
@@ -27,6 +29,7 @@ class PlayerRenamed implements ShouldBroadcastNow
     ) {
         $this->user_id = $user->getKey();
         $this->name = $user->name;
+        $this->avatar = $user->avatar_url;
     }
 
     /**

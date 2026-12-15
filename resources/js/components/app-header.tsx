@@ -148,6 +148,7 @@ export function AppHeader({ breadcrumbs = [] }: AppHeaderProps) {
                                         <EmojiAvatar
                                             id={String(auth.user.id)}
                                             name={auth.user.name}
+                                            src={auth.user.avatar_url}
                                             className="size-8 border text-base"
                                         />
                                     </Button>

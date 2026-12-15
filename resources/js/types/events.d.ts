@@ -8,6 +8,7 @@ export interface RoomUserPayload {
     correct_guesses: number;
     guessed: boolean;
     room_token: string | null;
+    avatar?: string | null;
 }
 
 export interface RoomSettingsPayload {
@@ -84,10 +85,11 @@ export interface EventPayloads {
         message: string;
         turns_in_round: number | null;
     };
-    PlayerRenamed: {
-        event: 'PlayerRenamed';
+    PlayerUpdated: {
+        event: 'PlayerUpdated';
         user_id: string;
         name: string;
+        avatar: string | null;
     };
     RoomDestroyed: {
         event: 'RoomDestroyed';

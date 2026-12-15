@@ -7,13 +7,12 @@ import DeleteUser from '@/components/delete-user';
 import { Emoji } from '@/components/emoji/emoji-icon';
 import HeadingSmall from '@/components/heading-small';
 import InputError from '@/components/input-error';
-import TextLink from '@/components/text-link';
+import ProfilePicture from '@/components/profile-picture';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import AppLayout from '@/layouts/app-layout';
 import SettingsLayout from '@/layouts/settings/layout';
-import { register } from '@/routes';
 import { edit } from '@/routes/profile';
 
 const breadcrumbs: BreadcrumbItem[] = [
@@ -128,20 +127,9 @@ export default function Profile() {
                             </>
                         )}
                     </Form>
-
-                    {isGuest && (
-                        <p className="flex items-start gap-2 text-sm text-muted-foreground">
-                            <Emoji>✍️</Emoji>
-                            <span>
-                                Want to keep your scores?{' '}
-                                <TextLink href={register()}>
-                                    Create an account
-                                </TextLink>{' '}
-                                and your progress comes with you.
-                            </span>
-                        </p>
-                    )}
                 </div>
+
+                {auth.user && <ProfilePicture user={auth.user} />}
 
                 {!isGuest && <DeleteUser />}
             </SettingsLayout>
