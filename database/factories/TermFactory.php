@@ -2,6 +2,7 @@
 
 namespace Database\Factories;
 
+use App\Models\Term;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
@@ -24,9 +25,9 @@ class TermFactory extends Factory
                 'rainbow', 'volcano', 'waterfall', 'snowman',
                 'fire truck', 'pirate ship', 'treasure chest', 'haunted house', 'hot air balloon',
             ]),
-            'difficulty' => fake()->randomElement(['easy', 'medium', 'hard']),
-            'category' => fake()->randomElement(['animals', 'food', 'objects', 'nature', 'landmarks', 'misc']),
-            'language' => 'en',
+            'difficulty' => fake()->randomElement(Term::DIFFICULTIES),
+            'category' => fake()->randomElement(Term::CATEGORIES),
+            'language' => 'EN',
         ];
     }
 }

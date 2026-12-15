@@ -100,10 +100,7 @@ jobs:
           git pull --ff-only
           mv ~/emoji-draw.env .env
           docker compose -f docker-compose.prod.yml up -d --build --remove-orphans --wait --wait-timeout 300
-          # TermSeeder isn't idempotent, so only seed an empty terms collection
-          terms=$(docker compose -f docker-compose.prod.yml exec -T php-fpm php artisan tinker --execute='echo App\Models\Term::count();' | tail -n 1)
-          if [ "$terms" = "0" ]; then
-            docker compose -f docker-compose.prod.yml exec -T php-fpm php artisan db:seed --class=TermSeeder --force
-          fi
+          # TermSeeder syncs the terms collection with database/data/terms.en.json (idempotent upsert)
+          docker compose -f docker-compose.prod.yml exec -T php-fpm php artisan db:seed --class=TermSeeder --force
           docker image prune -f
           EOF

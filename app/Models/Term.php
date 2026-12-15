@@ -11,6 +11,13 @@ class Term extends Model
     /** @use HasFactory<TermFactory> */
     use HasFactory;
 
+    public const DIFFICULTIES = ['easy', 'medium', 'hard'];
+
+    public const CATEGORIES = [
+        'animals', 'food', 'objects', 'nature', 'activities', 'places',
+        'people', 'sports', 'entertainment', 'idioms', 'fantasy', 'misc',
+    ];
+
     protected $connection = 'mongodb';
 
     protected $fillable = [
