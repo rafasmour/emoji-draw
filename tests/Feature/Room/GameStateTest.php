@@ -179,7 +179,8 @@ class GameStateTest extends TestCase
         $this->assertSame(600, $guesserStats->score);
         $this->assertSame(1, $guesserStats->correct_guesses);
         $this->assertTrue($guesserStats->guessed);
-        $this->assertSame(300, $artistStats->score);
+        // One guesser in the turn, so the artist earns that guesser's points.
+        $this->assertSame(600, $artistStats->score);
         $this->assertSame(1, $room->status->guesses);
         $this->assertCount(1, $room->chat);
         $this->assertSame('Guessed Correctly!', $room->chat->last()->message);
@@ -262,7 +263,8 @@ class GameStateTest extends TestCase
         $secondScore = $room->users->firstWhere('id', $secondGuesser->id)->score;
 
         $this->assertSame(600, $firstScore);
-        $this->assertSame(500, $secondScore);
+        // Second guesser: no bonus and 10% off for guessing after someone.
+        $this->assertSame(450, $secondScore);
     }
 
     public function test_repeat_guess_returns_forbidden_without_extra_mutation(): void

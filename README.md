@@ -12,7 +12,20 @@ Live at **https://emoji-draw.rafasmour.com**.
 5. Every 10 seconds of the turn another letter of the term is revealed as a hint.
 6. The turn ends when time runs out, everyone has guessed, or the artist leaves. A round is everyone drawing once, in a shuffled order; players who join mid-game get a turn in the current round. After the last round the scores are shown.
 
-Scoring: a correct guess is worth 50 to 500 points depending on how much time is left, plus 100 for the first correct guess of the round. The artist earns half of what each guesser scores.
+### Scoring
+
+- **Guesser:** the faster you guess, the more you get (50 to 500 points from the time left). Each player who guessed before you this turn takes off 10%, down to a minimum of half. The first correct guess also gets +100.
+- **Artist:** each correct guess pays the artist that guesser's points divided by the number of players guessing this turn. In other words, the artist earns the average of what the guessers scored: a drawing everyone gets quickly scores high, and nobody guessing scores 0.
+
+Example: a 60-second turn. Ana draws; Ben, Cy and Dee guess.
+
+| Who | When | Time points | Order | Points | Ana gets |
+|---|---|---|---|---|---|
+| Ben | 48 s left, 1st | 50 + 450 × 48/60 = 410 | × 1.0 | 410 + 100 = **510** | 510 / 3 = **170** |
+| Cy | 30 s left, 2nd | 50 + 450 × 30/60 = 275 | × 0.9 | **247** | 247 / 3 = **82** |
+| Dee | never | — | — | **0** | **0** |
+
+Ana scores **252** for the turn. Points are rounded down at each step.
 
 ## Features
 
