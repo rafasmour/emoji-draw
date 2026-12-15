@@ -46,7 +46,7 @@ class RoomService implements RoomServiceInterface
                 'difficulty' => 'easy',
                 'language' => 'EN',
                 'timeLimit' => 60,
-                'rounds' => 5,
+                'rounds' => 3,
             ],
             'chat' => [],
             'canvas' => [],

@@ -8,9 +8,9 @@ Live at **https://emoji-draw.rafasmour.com**.
 1. Open the site and you're signed in as a guest automatically (or register an account).
 2. Create a room, pick one from the public room list, or join one by its ID.
 3. The room owner starts the game once there are at least two players.
-4. Each round, one player is the artist and gets a secret term. They place emojis on the canvas while the others type guesses.
+4. Each turn, one player is the artist and gets a secret term. They place emojis on the canvas while the others type guesses.
 5. Every 10 seconds another letter of the term is revealed as a hint.
-6. The round ends when time runs out or everyone has guessed. A new artist is chosen, and after the last round the scores are shown.
+6. The turn ends when time runs out, everyone has guessed, or the artist leaves. A round is everyone drawing once, in a shuffled order; players who join mid-game get a turn in the current round. After the last round the scores are shown.
 
 Scoring: a correct guess is worth 50 to 500 points depending on how much time is left, plus 100 for the first correct guess of the round. The artist earns half of what each guesser scores.
 

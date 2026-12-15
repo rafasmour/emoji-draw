@@ -123,6 +123,9 @@ class GameActionService implements GameActionServiceInterface
                 time: $room->status->time,
                 term: $room->status->term,
                 guesses: $room->status->guesses + 1,
+                turn: $room->status->turn,
+                queue: $room->status->queue,
+                turnInRound: $room->status->turnInRound,
             );
 
             $message = [

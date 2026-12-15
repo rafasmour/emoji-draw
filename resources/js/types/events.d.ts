@@ -15,6 +15,7 @@ export interface EventPayloads {
         event: 'ArtistTermAssigned';
         term: string;
         round: number;
+        turn: number;
     };
     CanvasStroke: {
         stroke: { x: number; y: number; size: number; emoji: string };
@@ -88,6 +89,11 @@ export interface EventPayloads {
         artist_id: string;
         time: string;
         round: number;
+        /** Game-wide turn counter, matches ArtistTermAssigned.turn. */
+        turn: number;
+        /** 0-based position of this turn within the round. */
+        turn_in_round: number;
+        turns_in_round: number;
         initial_hint: string;
         previous_term: string | null;
     };

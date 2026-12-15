@@ -61,25 +61,29 @@ class GameService implements GameServiceInterface
             room_token: $roomUser->room_token,
         ));
 
-        $userIds = $room->users->pluck('id')->unique()->values();
-        $room->artist = $userIds->get(fake()->numberBetween(0, $userIds->count() - 1));
+        // A round is everyone drawing once, in a shuffled order.
+        $queue = $room->users->pluck('id')->unique()->shuffle()->values();
+        $room->artist = $queue->shift();
         $room->status = new RoomStatus(
             started: true,
             round: 0,
             time: Carbon::now()->addSeconds($roomSettings->timeLimit)->toDateTimeString('second'),
             term: $this->randomTerm(),
             guesses: 0,
+            turn: 0,
+            queue: $queue->all(),
+            turnInRound: 0,
         );
         $room->save();
 
         RoundHandler::dispatch(
             $room,
-            $room->status->round,
+            $room->status->turn,
             $room->status->time,
         )->delay(now()->addSeconds($roomSettings->timeLimit));
         broadcast(new StartGame($room));
         $this->broadcastRoundStarted($room);
-        HintHandler::dispatch($room, $room->status->round)
+        HintHandler::dispatch($room, $room->status->turn)
             ->delay(now()->addSeconds(HintHandler::HINT_INTERVAL_SECONDS));
     }
 
@@ -171,24 +175,37 @@ class GameService implements GameServiceInterface
     public function changeRound(Room $room): void
     {
         $roomSettings = $room->settings;
-        $previousTerm = $room->status->term;
-        $term = $this->randomTerm();
+        $status = $room->status;
+        $previousTerm = $status->term;
+        $previousArtist = $room->artist;
+        $playerIds = $room->users->pluck('id')->unique()->values();
+
+        // Next artist comes from this round's queue; an empty queue starts a new round.
+        $round = $status->round;
+        $turnInRound = $status->turnInRound + 1;
+        $queue = collect($status->queue)->intersect($playerIds)->values();
+        if ($queue->isEmpty()) {
+            $round++;
+            $turnInRound = 0;
+            $queue = $playerIds->shuffle()->values();
+            // Don't let the last artist of a round open the next one too.
+            if ($queue->count() > 1 && $queue->first() === $previousArtist) {
+                $queue->push($queue->shift());
+            }
+        }
+        $room->artist = $queue->shift();
+
         $room->status = new RoomStatus(
-            started: $room->status->started,
-            round: $room->status->round + 1,
+            started: $status->started,
+            round: $round,
             time: Carbon::now()->addSeconds($roomSettings->timeLimit)->toDateTimeString('second'),
-            term: $term,
+            term: $this->randomTerm(),
             guesses: 0,
+            turn: $status->turn + 1,
+            queue: $queue->all(),
+            turnInRound: $turnInRound,
         );
         $room->canvas = [];
-
-        $previousArtist = $room->artist;
-        $userIds = $room->users
-            ->filter(fn (RoomUser $u) => $u->id !== $previousArtist)
-            ->pluck('id')
-            ->values()
-            ->all();
-        $room->artist = fake()->randomElement($userIds);
 
         $room->users = $room->users->map(fn (RoomUser $usr) => new RoomUser(
             id: $usr->id,
@@ -214,7 +231,7 @@ class GameService implements GameServiceInterface
         $this->chatService->broadcastMessage($room, $message);
         broadcast(new ClearCanvas($room));
 
-        HintHandler::dispatch($room, $room->status->round)
+        HintHandler::dispatch($room, $room->status->turn)
             ->delay(now()->addSeconds(HintHandler::HINT_INTERVAL_SECONDS));
     }
 
@@ -235,7 +252,7 @@ class GameService implements GameServiceInterface
 
         RoundHandler::dispatch(
             $room,
-            $room->status->round,
+            $room->status->turn,
             $room->status->time,
         );
     }

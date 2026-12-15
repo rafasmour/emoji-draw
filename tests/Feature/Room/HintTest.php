@@ -35,7 +35,7 @@ class HintTest extends TestCase
         parent::tearDown();
     }
 
-    private function makeRoom(User $owner, User $other, string $term = 'apple', int $round = 1): Room
+    private function makeRoom(User $owner, User $other, string $term = 'apple', int $turn = 1): Room
     {
         return Room::create([
             'name' => 'Test Room',
@@ -49,7 +49,7 @@ class HintTest extends TestCase
             'chat' => [],
             'canvas' => [],
             'started' => true,
-            'status' => new RoomStatus(started: true, round: $round, time: '2099-01-01 00:00:00', term: $term, guesses: 0),
+            'status' => new RoomStatus(started: true, round: 0, time: '2099-01-01 00:00:00', term: $term, guesses: 0, turn: $turn),
         ]);
     }
 
@@ -60,7 +60,7 @@ class HintTest extends TestCase
         $other = User::factory()->create();
         $room = $this->makeRoom($owner, $other, 'apple', 1);
 
-        $job = new HintHandler($room, forRound: 1);
+        $job = new HintHandler($room, forTurn: 1);
         $job->handle();
 
         Event::assertDispatched(RevealHint::class);
@@ -73,7 +73,7 @@ class HintTest extends TestCase
         $other = User::factory()->create();
         $room = $this->makeRoom($owner, $other, 'apple', 2);
 
-        $job = new HintHandler($room, forRound: 1);
+        $job = new HintHandler($room, forTurn: 1);
         $job->handle();
 
         Event::assertNotDispatched(RevealHint::class);
@@ -86,7 +86,7 @@ class HintTest extends TestCase
         $other = User::factory()->create();
         $room = $this->makeRoom($owner, $other, 'apple', 1);
 
-        $job = new HintHandler($room, forRound: 1, hintsRevealed: 0);
+        $job = new HintHandler($room, forTurn: 1, hintsRevealed: 0);
         $job->handle();
 
         Event::assertDispatched(RevealHint::class, function (RevealHint $event) {
@@ -102,7 +102,7 @@ class HintTest extends TestCase
         $room = $this->makeRoom($owner, $other, 'apple', 1);
 
         // hintsRevealed=1 → nextRevealed=2 → reveals 'a', 'p'
-        (new HintHandler($room, forRound: 1, hintsRevealed: 1))->handle();
+        (new HintHandler($room, forTurn: 1, hintsRevealed: 1))->handle();
 
         Event::assertDispatched(RevealHint::class, function (RevealHint $event) {
             return $event->hint === 'a p _ _ _';
@@ -117,7 +117,7 @@ class HintTest extends TestCase
         $room = $this->makeRoom($owner, $other, 'fire truck', 1);
 
         // hintsRevealed=1 → nextRevealed=2 → 'f i'; trailing space + double space = 3-space gap
-        (new HintHandler($room, forRound: 1, hintsRevealed: 1))->handle();
+        (new HintHandler($room, forTurn: 1, hintsRevealed: 1))->handle();
 
         Event::assertDispatched(RevealHint::class, function (RevealHint $event) {
             return $event->hint === 'f i _ _   _ _ _ _ _';
@@ -140,7 +140,7 @@ class HintTest extends TestCase
         $room = $this->makeRoom($owner, $other, 'cat', 1);
 
         // 'cat' has 3 letters; hintsRevealed=2 means next reveal is 3 (the last)
-        (new HintHandler($room, forRound: 1, hintsRevealed: 2))->handle();
+        (new HintHandler($room, forTurn: 1, hintsRevealed: 2))->handle();
 
         Queue::assertNotPushed(HintHandler::class);
     }
@@ -153,7 +153,7 @@ class HintTest extends TestCase
         $other = User::factory()->create();
         $room = $this->makeRoom($owner, $other, 'apple', 1);
 
-        (new HintHandler($room, forRound: 1, hintsRevealed: 0))->handle();
+        (new HintHandler($room, forTurn: 1, hintsRevealed: 0))->handle();
 
         Queue::assertPushed(HintHandler::class);
     }
