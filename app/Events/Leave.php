@@ -22,11 +22,15 @@ class Leave implements ShouldBroadcastNow
 
     public string $event = 'Leave';
 
+    /** Turns in the current round once the leaver is unqueued; null when no game is running. */
+    public ?int $turns_in_round;
+
     public function __construct(
         private User $user,
         private Room $room,
     ) {
         $this->user_id = $user->getKey();
+        $this->turns_in_round = $room->status->started ? $room->status->turnsInRound() : null;
     }
 
     /**

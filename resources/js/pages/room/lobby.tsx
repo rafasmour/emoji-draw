@@ -117,12 +117,11 @@ export default function Lobby() {
                                 aria-label="Room settings"
                                 className="flex flex-wrap gap-2"
                             >
-                                {/* The backend plays rounds 0..rounds inclusive, so one more than the setting. */}
                                 <SettingChip emoji="🔁" tone="sky">
-                                    {settings.rounds + 1} rounds
+                                    {settings.rounds} rounds
                                 </SettingChip>
                                 <SettingChip emoji="⏱️" tone="tangerine">
-                                    {settings.timeLimit}s per round
+                                    {settings.timeLimit}s per turn
                                 </SettingChip>
                                 <SettingChip
                                     emoji={settings.public ? '🌍' : '🔒'}

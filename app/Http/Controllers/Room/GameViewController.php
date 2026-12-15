@@ -43,6 +43,9 @@ class GameViewController extends Controller
                 'status' => [
                     'started' => $status->started,
                     'round' => $status->round,
+                    'turn' => $status->turn,
+                    'turn_in_round' => $status->turnInRound,
+                    'turns_in_round' => $status->turnsInRound(),
                     'time' => $secondsLeft,
                     'term' => $isArtist ? $status->term : null,
                     'hint' => $isArtist ? null : $this->buildHint($status->term, $hintsRevealed),

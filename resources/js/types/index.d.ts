@@ -64,6 +64,9 @@ export interface Room {
     }>;
     status: {
         round: number;
+        turn: number;
+        turn_in_round: number;
+        turns_in_round: number;
         time: number;
         term: string | null;
         hint?: string | null;

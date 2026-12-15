@@ -10,6 +10,9 @@ export type RoundAnnouncement =
           kind: 'round';
           round: number;
           totalRounds: number;
+          /** 1-based turn within the round, when the game has turns. */
+          turn?: number;
+          turnsInRound?: number;
           artist: { id: string; name: string } | null;
           isArtist: boolean;
           previousTerm?: string | null;
@@ -129,6 +132,13 @@ export function RoundOverlay({
                                     of {announcement.totalRounds}
                                 </span>
                             </div>
+                            {announcement.turn !== undefined &&
+                                announcement.turnsInRound !== undefined && (
+                                    <div className="mt-3 font-mono text-xs font-semibold tracking-[0.2em] text-muted-foreground uppercase">
+                                        Turn {announcement.turn} of{' '}
+                                        {announcement.turnsInRound}
+                                    </div>
+                                )}
                             {finalRound && (
                                 <div className="mt-4 inline-block rotate-2 rounded-full bg-cherry px-3 py-1 text-sm font-bold text-white">
                                     🔥 Final round!

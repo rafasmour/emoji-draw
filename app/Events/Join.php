@@ -23,11 +23,15 @@ class Join implements ShouldBroadcastNow
 
     public RoomUser $user;
 
+    /** Turns in the current round once the joiner is queued; null when no game is running. */
+    public ?int $turns_in_round;
+
     public function __construct(
         User $user,
         private Room $room,
     ) {
         $this->user = $this->room->users->firstWhere('id', $user->getKey());
+        $this->turns_in_round = $room->status->started ? $room->status->turnsInRound() : null;
     }
 
     /**

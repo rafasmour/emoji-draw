@@ -19,11 +19,14 @@ class ArtistTermAssigned implements ShouldBroadcastNow
 
     public int $round;
 
+    public int $turn;
+
     public function __construct(
         private Room $room,
     ) {
         $this->term = $room->status->term;
         $this->round = $room->status->round;
+        $this->turn = $room->status->turn;
     }
 
     public function broadcastOn(): PrivateChannel

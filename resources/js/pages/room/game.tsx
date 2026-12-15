@@ -42,9 +42,7 @@ import { Head, router, usePage } from '@inertiajs/react';
 import { CSSProperties, FormEvent, useCallback, useRef, useState } from 'react';
 import { ToastContainer, toast } from 'react-toastify';
 
-// RoundHandler plays rounds 0..settings.rounds inclusive, so one more than the setting.
-const totalRoundsFor = (room: Room) => room.settings.rounds + 1;
-// Treat the page load as the start of a round if it is this fresh.
+// Treat the page load as the start of a turn if it is this fresh.
 const FRESH_ROUND_SECONDS = 5;
 const POP_LIFETIME_MS = 2400;
 
@@ -61,11 +59,17 @@ export default function Game() {
         .props;
     const room = props.room;
     const currentUserId = String(props.auth.user!.id);
-    const totalRounds = totalRoundsFor(room);
+    const totalRounds = room.settings.rounds;
 
     const [owner, setOwner] = useState<string>(room.owner);
     const [artist, setArtist] = useState<string>(room.artist);
     const [round, setRound] = useState<number>(room.status.round);
+    const [turnInRound, setTurnInRound] = useState<number>(
+        room.status.turn_in_round,
+    );
+    const [turnsInRound, setTurnsInRound] = useState<number>(
+        room.status.turns_in_round,
+    );
     const [endsAt, setEndsAt] = useState<number>(
         () => Date.now() + Number(room.status.time) * 1000,
     );
@@ -91,6 +95,8 @@ export default function Game() {
                 kind: 'round',
                 round: room.status.round + 1,
                 totalRounds,
+                turn: room.status.turn_in_round + 1,
+                turnsInRound: room.status.turns_in_round,
                 artist: artistUser
                     ? { id: artistUser.id, name: artistUser.name }
                     : null,
@@ -99,11 +105,11 @@ export default function Game() {
         },
     );
 
-    const currentRound = useRef<number>(room.status.round);
-    const assignedTerm = useRef<{ round: number; term: string } | null>(
+    const currentTurn = useRef<number>(room.status.turn);
+    const assignedTerm = useRef<{ turn: number; term: string } | null>(
         room.status.term === null
             ? null
-            : { round: room.status.round, term: room.status.term },
+            : { turn: room.status.turn, term: room.status.term },
     );
     const gameOver = useRef<boolean>(false);
     const lastGuess = useRef<string>('');
@@ -117,9 +123,9 @@ export default function Game() {
     const iGuessed =
         users.find((user) => user.id === currentUserId)?.guessed ?? false;
     const lockedMessage = isArtist
-        ? "🎨 You're drawing this round"
+        ? "🎨 You're drawing this turn"
         : iGuessed
-          ? '✅ You got it! Next round soon'
+          ? '✅ You got it! Next turn soon'
           : null;
 
     useRoomLeave(room.id);
@@ -146,11 +152,13 @@ export default function Game() {
         setOwner(e.new_owner_id),
     );
     useSocket(`room.${room.id}`, 'StartRound', (e) => {
-        currentRound.current = e.round;
+        currentTurn.current = e.turn;
         setRound(e.round);
+        setTurnInRound(e.turn_in_round);
+        setTurnsInRound(e.turns_in_round);
         setEndsAt(Date.now() + Number(e.time) * 1000);
         setTerm(
-            assignedTerm.current?.round === e.round
+            assignedTerm.current?.turn === e.turn
                 ? assignedTerm.current.term
                 : '',
         );
@@ -163,17 +171,23 @@ export default function Game() {
             kind: 'round',
             round: e.round + 1,
             totalRounds,
+            turn: e.turn_in_round + 1,
+            turnsInRound: e.turns_in_round,
             artist: artistName ? { id: e.artist_id, name: artistName } : null,
             isArtist: e.artist_id === currentUserId,
             previousTerm: e.previous_term,
         });
     });
+    // Joiners are queued for this round and leavers unqueued, so the turn count can change mid-round.
+    useSocket(`room.${room.id}`, ['Join', 'Leave', 'PlayerKicked'], (e) => {
+        if (e.turns_in_round !== null) setTurnsInRound(e.turns_in_round);
+    });
     useSocket(
         `room.${room.id}.user.${currentUserId}`,
         'ArtistTermAssigned',
         (e) => {
-            if (e.round < currentRound.current) return;
-            assignedTerm.current = { round: e.round, term: e.term };
+            if (e.turn < currentTurn.current) return;
+            assignedTerm.current = { turn: e.turn, term: e.term };
             setTerm(e.term);
         },
     );
@@ -285,7 +299,8 @@ export default function Game() {
                                 {room.name}
                             </div>
                             <div className="text-sm font-bold">
-                                Round {round + 1} of {totalRounds}
+                                Round {round + 1}/{totalRounds} · Turn{' '}
+                                {turnInRound + 1}/{turnsInRound}
                             </div>
                         </div>
                     </div>

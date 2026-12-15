@@ -3,6 +3,7 @@
 namespace App\Http\Service;
 
 use App\Contracts\RoomServiceInterface;
+use App\DataObjects\RoomStatus;
 use App\DataObjects\RoomUser;
 use App\Events\Join;
 use App\Events\Leave;
@@ -60,6 +61,11 @@ class RoomEntranceService implements RoomEntranceServiceInterface
             guessed: false,
         ));
 
+        // A late joiner still gets a turn this round, unless they already drew in it before leaving.
+        if ($room->status->started && ! $room->status->hasTurnThisRound($user->id)) {
+            $this->setTurnQueue($room, [...$room->status->queue, $user->id]);
+        }
+
         $message = [
             'user_id' => $user->id,
             'user' => $user->name,
@@ -106,6 +112,7 @@ class RoomEntranceService implements RoomEntranceServiceInterface
         }
 
         $room->users = $newUsers;
+        $this->removeFromTurnQueue($room, $user->id);
 
         if ($newUsers->count() === 1 && $room->status->started) {
             $this->gameService->stop($user, $room, systemStop: true);
@@ -149,6 +156,7 @@ class RoomEntranceService implements RoomEntranceServiceInterface
 
         $playerKicked = User::where('id', $targetUserId)->first();
         $room->users = $newUsers;
+        $this->removeFromTurnQueue($room, $targetUserId);
         $this->roomConnectionLeaseService->clearUser($room, $targetUserId);
 
         if ($newUsers->count() === 1 && $room->status->started) {
@@ -172,5 +180,31 @@ class RoomEntranceService implements RoomEntranceServiceInterface
         $this->chatService->broadcastMessage($room, $message);
 
         $this->gameService->endTurnIfOver($room);
+    }
+
+    private function removeFromTurnQueue(Room $room, string $userId): void
+    {
+        if ($room->status->started && in_array($userId, $room->status->queue, true)) {
+            $this->setTurnQueue($room, array_values(array_diff($room->status->queue, [$userId])));
+        }
+    }
+
+    /**
+     * @param  array<int, string>  $queue
+     */
+    private function setTurnQueue(Room $room, array $queue): void
+    {
+        $status = $room->status;
+        $room->status = new RoomStatus(
+            started: $status->started,
+            round: $status->round,
+            time: $status->time,
+            term: $status->term,
+            guesses: $status->guesses,
+            turn: $status->turn,
+            queue: $queue,
+            turnInRound: $status->turnInRound,
+            drawn: $status->drawn,
+        );
     }
 }

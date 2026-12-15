@@ -334,14 +334,14 @@ class GameStateTest extends TestCase
         $room = $this->createGameRoom(
             $owner,
             [$other],
-            new RoomStatus(started: true, round: 2, time: '2099-01-01 00:00:00', term: 'cat', guesses: 0),
+            new RoomStatus(started: true, round: 0, time: '2099-01-01 00:00:00', term: 'cat', guesses: 0, turn: 2),
         );
 
-        $job = new RoundHandler($room, forRound: 1);
+        $job = new RoundHandler($room, forTurn: 1);
         $job->handle(app(GameServiceInterface::class));
 
         $room = $this->reloadRoom($room);
-        $this->assertSame(2, $room->status->round);
+        $this->assertSame(2, $room->status->turn);
         Queue::assertNothingPushed();
     }
 
@@ -356,7 +356,7 @@ class GameStateTest extends TestCase
             new RoomStatus(started: false, round: 0, time: '0', term: '', guesses: 0),
         );
 
-        $job = new RoundHandler($room, forRound: 0, forRoundEndsAt: '2026-01-01 00:01:00');
+        $job = new RoundHandler($room, forTurn: 0, forTurnEndsAt: '2026-01-01 00:01:00');
         $job->handle(app(GameServiceInterface::class));
 
         $room = $this->reloadRoom($room);
@@ -376,7 +376,7 @@ class GameStateTest extends TestCase
             new RoomStatus(started: true, round: 0, time: '2026-01-01 00:02:00', term: 'apple', guesses: 0),
         );
 
-        $job = new RoundHandler($room, forRound: 0, forRoundEndsAt: '2026-01-01 00:01:00');
+        $job = new RoundHandler($room, forTurn: 0, forTurnEndsAt: '2026-01-01 00:01:00');
         $job->handle(app(GameServiceInterface::class));
 
         $room = $this->reloadRoom($room);

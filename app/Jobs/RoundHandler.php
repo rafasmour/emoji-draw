@@ -14,32 +14,34 @@ class RoundHandler implements ShouldQueue
 
     public function __construct(
         private Room $room,
-        private int $forRound = -1,
-        private ?string $forRoundEndsAt = null,
+        private int $forTurn = -1,
+        private ?string $forTurnEndsAt = null,
     ) {}
 
     public function handle(GameServiceInterface $gameService): void
     {
         $this->room->refresh();
-        $currentRound = $this->room->status->round;
+        $status = $this->room->status;
         $roomSettings = $this->room->settings;
 
-        if (! $this->room->status->started
-            || ($this->forRound >= 0 && $currentRound !== $this->forRound)
-            || ($this->forRoundEndsAt !== null && $this->room->status->time !== $this->forRoundEndsAt)) {
+        if (! $status->started
+            || ($this->forTurn >= 0 && $status->turn !== $this->forTurn)
+            || ($this->forTurnEndsAt !== null && $status->time !== $this->forTurnEndsAt)) {
             $this->delete();
 
             return;
         }
 
-        if ($currentRound === $roomSettings->rounds) {
+        $roundOver = collect($status->queue)->intersect($this->room->users->pluck('id'))->isEmpty();
+
+        if ($roundOver && $status->round >= $roomSettings->rounds - 1) {
             $gameService->finish($this->room);
             $this->delete();
         } else {
             $gameService->changeRound($this->room);
             RoundHandler::dispatch(
                 $this->room,
-                $this->room->status->round,
+                $this->room->status->turn,
                 $this->room->status->time,
             )->delay(now()->addSeconds($roomSettings->timeLimit));
         }
