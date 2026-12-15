@@ -237,6 +237,20 @@ class RoomEntranceTest extends TestCase
         $this->assertCount(1, $room->users);
     }
 
+    public function test_join_endpoint_returns_json_error_when_room_is_full(): void
+    {
+        $owner = User::factory()->create();
+        $joiner = User::factory()->create();
+        $room = $this->makeRoom($owner, cap: 1);
+
+        $this->actingAs($joiner)
+            ->postJson(route('room.join'), ['room_id' => $room->id])
+            ->assertUnprocessable()
+            ->assertExactJson(['message' => 'Room is full.']);
+
+        $this->assertCount(1, $this->reloadRoom($room)->users);
+    }
+
     public function test_kicked_user_cannot_join_destination_room(): void
     {
         $owner = User::factory()->create();

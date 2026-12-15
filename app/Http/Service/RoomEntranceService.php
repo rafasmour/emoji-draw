@@ -93,9 +93,16 @@ class RoomEntranceService implements RoomEntranceServiceInterface
         }
     }
 
-    private function kickFromOtherRooms(User $user, Room $room): void
+    public function leaveCurrentRoom(User $user): void
     {
-        $otherRooms = Room::where('users.id', $user->id)->where('_id', '!=', $room->id)->get();
+        $this->kickFromOtherRooms($user);
+    }
+
+    private function kickFromOtherRooms(User $user, ?Room $room = null): void
+    {
+        $otherRooms = Room::where('users.id', $user->id)
+            ->when($room !== null, fn ($query) => $query->where('_id', '!=', $room->id))
+            ->get();
         foreach ($otherRooms as $otherRoom) {
             $this->leave($user, $otherRoom);
         }

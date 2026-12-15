@@ -11,5 +11,7 @@ interface RoomEntranceServiceInterface
 
     public function leave(User $user, Room $room): void;
 
+    public function leaveCurrentRoom(User $user): void;
+
     public function kick(User $owner, Room $room, string $targetUserId): void;
 }
