@@ -5,6 +5,7 @@ namespace Tests\Feature\Room;
 use App\DataObjects\RoomSettings;
 use App\DataObjects\RoomStatus;
 use App\Events\CorrectGuess;
+use App\Events\StopGame;
 use App\Events\StopRound;
 use App\Http\Contracts\GameActionServiceInterface;
 use App\Http\Contracts\GameServiceInterface;
@@ -398,5 +399,68 @@ class GameStateTest extends TestCase
         $this->assertCount(1, $channels);
         $this->assertInstanceOf(PrivateChannel::class, $channels[0]);
         $this->assertSame("private-room.{$room->id}", $channels[0]->name);
+    }
+
+    public function test_owner_can_stop_the_game_from_the_stop_endpoint(): void
+    {
+        Event::fake([StopGame::class]);
+        $owner = User::factory()->create();
+        $other = User::factory()->create();
+        $room = $this->createGameRoom($owner, [$other]);
+
+        $this
+            ->actingAs($owner)
+            ->postJson(route('room.stop', $room))
+            ->assertOk();
+
+        $room = $this->reloadRoom($room);
+        $this->assertFalse($room->status->started);
+        $this->assertNull($room->artist);
+        $this->assertSame('stopped game', $room->chat->last()->message);
+        Event::assertDispatched(StopGame::class, 1);
+    }
+
+    public function test_non_owner_cannot_stop_the_game(): void
+    {
+        Event::fake([StopGame::class]);
+        $owner = User::factory()->create();
+        $other = User::factory()->create();
+        $room = $this->createGameRoom($owner, [$other]);
+
+        $this
+            ->actingAs($other)
+            ->postJson(route('room.stop', $room))
+            ->assertForbidden();
+
+        $room = $this->reloadRoom($room);
+        $this->assertTrue($room->status->started);
+        $this->assertSame($owner->id, $room->artist);
+        Event::assertNotDispatched(StopGame::class);
+    }
+
+    public function test_new_owner_can_stop_the_game_after_an_ownership_change(): void
+    {
+        Event::fake([StopGame::class]);
+        $owner = User::factory()->create();
+        $other = User::factory()->create();
+        $room = $this->createGameRoom($owner, [$other]);
+
+        $this
+            ->actingAs($owner)
+            ->patchJson(route('room.change.owner', $room), ['user_id' => $other->id])
+            ->assertOk();
+
+        $this
+            ->actingAs($owner)
+            ->postJson(route('room.stop', $room))
+            ->assertForbidden();
+
+        $this
+            ->actingAs($other)
+            ->postJson(route('room.stop', $room))
+            ->assertOk();
+
+        $this->assertFalse($this->reloadRoom($room)->status->started);
+        Event::assertDispatched(StopGame::class, 1);
     }
 }

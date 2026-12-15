@@ -35,7 +35,7 @@ import {
     termWords,
 } from '@/lib/emoji';
 import { cn } from '@/lib/utils';
-import { leaveRoom, sendGuess } from '@/requests/room/room';
+import { leaveRoom, sendGuess, stopGame } from '@/requests/room/room';
 import { rooms } from '@/routes/room/';
 import { Room, SharedData } from '@/types';
 import { Head, router, usePage } from '@inertiajs/react';
@@ -96,6 +96,8 @@ export default function Game() {
     const [closeKey, setCloseKey] = useState<number>(0);
     const [pops, setPops] = useState<GuessPop[]>([]);
     const [confirmLeave, setConfirmLeave] = useState<boolean>(false);
+    const [confirmStop, setConfirmStop] = useState<boolean>(false);
+    const [stopping, setStopping] = useState<boolean>(false);
     const [announcement, setAnnouncement] = useState<RoundAnnouncement | null>(
         () => {
             if (
@@ -133,6 +135,7 @@ export default function Game() {
     const boardRef = useRef<HTMLDivElement>(null);
 
     const isArtist = artist === currentUserId;
+    const isOwner = owner === currentUserId;
     const { users, flashes } = useRoomUsers(room.id, room.users, currentUserId);
     const { bursts, fireAt } = useEmojiBursts();
     const nameOf = (id: string) => users.find((user) => user.id === id)?.name;
@@ -284,6 +287,13 @@ export default function Game() {
         }, 1200);
     });
 
+    const handleStop = async () => {
+        setStopping(true);
+        await stopGame(room.id);
+        setStopping(false);
+        setConfirmStop(false);
+    };
+
     const submitGuess = (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
         const trimmedGuess = guessMessage.trim();
@@ -320,6 +330,16 @@ export default function Game() {
                     >
                         <Emoji>🚪</Emoji>
                     </Button>
+                    {isOwner && (
+                        <Button
+                            variant="outline"
+                            size="icon"
+                            aria-label="Stop game"
+                            onClick={() => setConfirmStop(true)}
+                        >
+                            <Emoji>🛑</Emoji>
+                        </Button>
+                    )}
                     <div className="flex min-w-0 shrink-0 items-center gap-2.5">
                         <span
                             key={round}
@@ -512,6 +532,33 @@ export default function Game() {
                             onClick={() => leaveRoom(room.id)}
                         >
                             <Emoji>🚪</Emoji> Leave game
+                        </Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
+
+            {/* Closes by itself if ownership moves to someone else mid-game. */}
+            <Dialog open={isOwner && confirmStop} onOpenChange={setConfirmStop}>
+                <DialogContent>
+                    <EmojiIcon emoji="🛑" tone="cherry" size="lg" />
+                    <DialogTitle>Stop this game?</DialogTitle>
+                    <DialogDescription>
+                        The game ends for everyone without results, and all
+                        players go back to the lobby.
+                    </DialogDescription>
+                    <DialogFooter className="gap-2">
+                        <DialogClose asChild>
+                            <Button variant="outline">
+                                <Emoji>🎮</Emoji> Keep playing
+                            </Button>
+                        </DialogClose>
+                        <Button
+                            variant="destructive"
+                            disabled={stopping}
+                            onClick={handleStop}
+                        >
+                            <Emoji>🛑</Emoji>
+                            {stopping ? 'Stopping…' : 'Stop game'}
                         </Button>
                     </DialogFooter>
                 </DialogContent>
