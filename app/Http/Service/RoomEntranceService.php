@@ -205,6 +205,7 @@ class RoomEntranceService implements RoomEntranceServiceInterface
             queue: $queue,
             turnInRound: $status->turnInRound,
             drawn: $status->drawn,
+            startsAt: $status->startsAt,
         );
     }
 }

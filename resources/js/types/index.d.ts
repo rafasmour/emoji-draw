@@ -68,6 +68,8 @@ export interface Room {
         turn_in_round: number;
         turns_in_round: number;
         time: number;
+        /** Seconds until drawing and guessing open (get-ready intro). */
+        starts_in: number;
         term: string | null;
         hint?: string | null;
     };

@@ -36,6 +36,8 @@ class GameActionService implements GameActionServiceInterface
             throw new HttpException(403, 'Not artist.');
         }
 
+        $this->ensureTurnStarted($room);
+
         $canvas = $room->canvas ?? [];
         $canvas[] = $data;
         $room->canvas = $canvas;
@@ -50,6 +52,8 @@ class GameActionService implements GameActionServiceInterface
         if ($user->getKey() === $room->artist) {
             throw new HttpException(403, "Artist can't guess.");
         }
+
+        $this->ensureTurnStarted($room);
 
         $userStats = $room->users->firstWhere('id', $user->id);
 
@@ -75,7 +79,7 @@ class GameActionService implements GameActionServiceInterface
 
         if ($correct) {
             $roundEndsAt = Carbon::parse($room->status->time);
-            $timeRemaining = $roundEndsAt->gt(now()) ? (int) now()->diffInSeconds($roundEndsAt) : 0;
+            $timeRemaining = $roundEndsAt->gt(now()) ? min($room->settings->timeLimit, (int) now()->diffInSeconds($roundEndsAt)) : 0;
             $timeRatio = $room->settings->timeLimit > 0 ? $timeRemaining / $room->settings->timeLimit : 0;
             $guesserScore = (int) floor($timeRatio * (self::MAX_POINTS - self::MIN_POINTS)) + self::MIN_POINTS;
             $isFirstGuess = $room->status->guesses === 0;
@@ -127,6 +131,7 @@ class GameActionService implements GameActionServiceInterface
                 queue: $room->status->queue,
                 turnInRound: $room->status->turnInRound,
                 drawn: $room->status->drawn,
+                startsAt: $room->status->startsAt,
             );
 
             $message = [
@@ -156,6 +161,16 @@ class GameActionService implements GameActionServiceInterface
         if ($correct) {
             broadcast(new CorrectGuess($user, $room, $guesserScore, $artistScore, $isFirstGuess));
             $this->gameService->endTurnIfOver($room);
+        }
+    }
+
+    /** Nobody draws or guesses during the artist's get-ready intro. */
+    private function ensureTurnStarted(Room $room): void
+    {
+        $startsAt = $room->status->startsAt;
+
+        if ($startsAt !== '' && now()->lt(Carbon::parse($startsAt))) {
+            throw new HttpException(422, "Turn hasn't started");
         }
     }
 

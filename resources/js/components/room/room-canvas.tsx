@@ -21,6 +21,8 @@ interface RoomCanvasProps {
     roomId: string;
     defaultStrokes: Room['canvas'];
     isArtist: boolean;
+    /** Ignore the artist's clicks, e.g. during the get-ready intro. */
+    locked?: boolean;
     artistName?: string;
     boardRef?: Ref<HTMLDivElement>;
     className?: string;
@@ -44,6 +46,7 @@ export function RoomCanvas({
     roomId,
     defaultStrokes = [],
     isArtist,
+    locked = false,
     artistName,
     boardRef,
     className,
@@ -102,7 +105,7 @@ export function RoomCanvas({
     }, []);
 
     const handleClick = (event: React.MouseEvent<HTMLCanvasElement>) => {
-        if (!isArtist) return;
+        if (!isArtist || locked) return;
         const canvas = canvasRef.current;
         const rect = canvas?.getBoundingClientRect();
         if (!rect || !canvas) return;

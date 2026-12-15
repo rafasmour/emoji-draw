@@ -24,10 +24,15 @@ class GameViewController extends Controller
 
         $status = $room->status;
         $isArtist = (string) $request->user()->getKey() === (string) $room->artist;
-        $secondsLeft = Carbon::now()->diffInSeconds($status->time);
-        // Mirror HintHandler's schedule so players who load mid-round see the current hint.
+        $now = Carbon::now();
+        $secondsLeft = $now->diffInSeconds($status->time);
         $timeLimit = $room->settings->timeLimit;
-        $secondsElapsed = min($timeLimit, max(0, $timeLimit - $secondsLeft));
+        $startsAt = $status->startsAt !== ''
+            ? Carbon::parse($status->startsAt)
+            : Carbon::parse($status->time)->subSeconds($timeLimit);
+        $startsIn = max(0, $now->diffInSeconds($startsAt));
+        // Mirror HintHandler's schedule, which counts from the end of the get-ready intro.
+        $secondsElapsed = min($timeLimit, max(0, $startsAt->diffInSeconds($now)));
         $hintsRevealed = (int) floor($secondsElapsed / HintHandler::HINT_INTERVAL_SECONDS);
 
         return Inertia::render('room/game', [
@@ -47,6 +52,7 @@ class GameViewController extends Controller
                     'turn_in_round' => $status->turnInRound,
                     'turns_in_round' => $status->turnsInRound(),
                     'time' => $secondsLeft,
+                    'starts_in' => $startsIn,
                     'term' => $isArtist ? $status->term : null,
                     'hint' => $isArtist ? null : $this->buildHint($status->term, $hintsRevealed),
                     'guesses' => $status->guesses,
