@@ -24,6 +24,9 @@ class PlayerKicked implements ShouldBroadcastNow
 
     public string $message;
 
+    /** Turns in the current round once the kicked player is unqueued; null when no game is running. */
+    public ?int $turns_in_round;
+
     public function __construct(
         User $userKicked,
         private Room $room,
@@ -31,6 +34,7 @@ class PlayerKicked implements ShouldBroadcastNow
     ) {
         $this->user_id = $userKicked->getKey();
         $this->message = $message;
+        $this->turns_in_round = $room->status->started ? $room->status->turnsInRound() : null;
     }
 
     /**

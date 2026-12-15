@@ -52,10 +52,13 @@ export interface EventPayloads {
     Join: {
         event: 'Join';
         user: RoomUserPayload;
+        /** Updated turn count of the current round; null outside a game. */
+        turns_in_round: number | null;
     };
     Leave: {
         event: 'Leave';
         user_id: string;
+        turns_in_round: number | null;
     };
     OwnerLeave: {
         event: 'OwnerLeave';
@@ -65,6 +68,7 @@ export interface EventPayloads {
         event: 'PlayerKicked';
         user_id: string;
         message: string;
+        turns_in_round: number | null;
     };
     RoomDestroyed: {
         event: 'RoomDestroyed';

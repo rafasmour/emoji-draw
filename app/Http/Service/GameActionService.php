@@ -126,6 +126,7 @@ class GameActionService implements GameActionServiceInterface
                 turn: $room->status->turn,
                 queue: $room->status->queue,
                 turnInRound: $room->status->turnInRound,
+                drawn: $room->status->drawn,
             );
 
             $message = [

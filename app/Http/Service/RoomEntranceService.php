@@ -61,8 +61,8 @@ class RoomEntranceService implements RoomEntranceServiceInterface
             guessed: false,
         ));
 
-        // A late joiner still gets a turn this round.
-        if ($room->status->started) {
+        // A late joiner still gets a turn this round, unless they already drew in it before leaving.
+        if ($room->status->started && ! $room->status->hasTurnThisRound($user->id)) {
             $this->setTurnQueue($room, [...$room->status->queue, $user->id]);
         }
 
@@ -204,6 +204,7 @@ class RoomEntranceService implements RoomEntranceServiceInterface
             turn: $status->turn,
             queue: $queue,
             turnInRound: $status->turnInRound,
+            drawn: $status->drawn,
         );
     }
 }

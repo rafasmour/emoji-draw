@@ -73,6 +73,7 @@ class GameService implements GameServiceInterface
             turn: 0,
             queue: $queue->all(),
             turnInRound: 0,
+            drawn: [$room->artist],
         );
         $room->save();
 
@@ -184,9 +185,11 @@ class GameService implements GameServiceInterface
         $round = $status->round;
         $turnInRound = $status->turnInRound + 1;
         $queue = collect($status->queue)->intersect($playerIds)->values();
+        $drawn = $status->drawn;
         if ($queue->isEmpty()) {
             $round++;
             $turnInRound = 0;
+            $drawn = [];
             $queue = $playerIds->shuffle()->values();
             // Don't let the last artist of a round open the next one too.
             if ($queue->count() > 1 && $queue->first() === $previousArtist) {
@@ -194,6 +197,7 @@ class GameService implements GameServiceInterface
             }
         }
         $room->artist = $queue->shift();
+        $drawn[] = $room->artist;
 
         $room->status = new RoomStatus(
             started: $status->started,
@@ -204,6 +208,7 @@ class GameService implements GameServiceInterface
             turn: $status->turn + 1,
             queue: $queue->all(),
             turnInRound: $turnInRound,
+            drawn: $drawn,
         );
         $room->canvas = [];
 

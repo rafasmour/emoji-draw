@@ -9,6 +9,7 @@ readonly class RoomStatus
      * @param  int  $turn  0-based turn counter for the whole game, never reused (stale-job guard)
      * @param  array<int, string>  $queue  ids of the players still to draw this round, in order
      * @param  int  $turnInRound  0-based position of the current turn within the round
+     * @param  array<int, string>  $drawn  ids of the players who drew (or are drawing) this round
      */
     public function __construct(
         public bool $started,
@@ -19,10 +20,19 @@ readonly class RoomStatus
         public int $turn = 0,
         public array $queue = [],
         public int $turnInRound = 0,
+        public array $drawn = [],
     ) {}
 
     public function turnsInRound(): int
     {
         return $this->turnInRound + 1 + count($this->queue);
+    }
+
+    /**
+     * Whether the player already drew this round or is still queued to.
+     */
+    public function hasTurnThisRound(string $userId): bool
+    {
+        return in_array($userId, $this->drawn, true) || in_array($userId, $this->queue, true);
     }
 }

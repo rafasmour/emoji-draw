@@ -8,6 +8,9 @@ use App\DataObjects\RoomSettings;
 use App\DataObjects\RoomStatus;
 use App\Events\ArtistTermAssigned;
 use App\Events\GameOver;
+use App\Events\Join;
+use App\Events\Leave;
+use App\Events\PlayerKicked;
 use App\Events\RevealHint;
 use App\Events\StartRound;
 use App\Http\Contracts\GameServiceInterface;
@@ -161,6 +164,90 @@ class TurnRotationTest extends TestCase
         $this->assertContains($late->id, $artists);
     }
 
+    public function test_player_who_already_drew_this_round_is_not_requeued_when_rejoining(): void
+    {
+        Queue::fake();
+        $players = collect(User::factory()->count(3)->create()->all());
+        app(GameServiceInterface::class)->start($players[0], $this->makeLobby($players->all(), rounds: 1));
+        $firstArtist = $players->firstWhere('id', $this->reloadRoom()->artist);
+        $this->endTurn();
+
+        app(RoomEntranceServiceInterface::class)->leave($firstArtist, $this->reloadRoom());
+        app(RoomEntranceServiceInterface::class)->join($firstArtist, $this->reloadRoom());
+
+        $room = $this->reloadRoom();
+        $this->assertTrue($room->users->contains('id', $firstArtist->id));
+        $this->assertNotContains($firstArtist->id, $room->status->queue);
+        $this->assertSame(3, $room->status->turnsInRound());
+
+        $artists = [$firstArtist->id, $room->artist];
+        while ($this->reloadRoom()->status->started) {
+            $this->endTurn();
+            $room = $this->reloadRoom();
+            if ($room->status->started) {
+                $artists[] = $room->artist;
+            }
+        }
+
+        $this->assertEqualsCanonicalizing($players->pluck('id')->all(), $artists);
+    }
+
+    public function test_queued_player_who_leaves_and_rejoins_keeps_a_turn(): void
+    {
+        Queue::fake();
+        [$ana, $ben, $cy] = User::factory()->count(3)->create()->all();
+        app(GameServiceInterface::class)->start($ana, $this->makeLobby([$ana, $ben, $cy], rounds: 1));
+        $queued = User::find($this->reloadRoom()->status->queue[0]);
+
+        app(RoomEntranceServiceInterface::class)->leave($queued, $this->reloadRoom());
+        app(RoomEntranceServiceInterface::class)->join($queued, $this->reloadRoom());
+
+        $room = $this->reloadRoom();
+        $this->assertSame($queued->id, collect($room->status->queue)->last());
+        $this->assertSame(3, $room->status->turnsInRound());
+    }
+
+    public function test_players_who_drew_are_tracked_per_round(): void
+    {
+        Queue::fake();
+        [$ana, $ben] = User::factory()->count(2)->create()->all();
+        app(GameServiceInterface::class)->start($ana, $this->makeLobby([$ana, $ben], rounds: 2));
+        $first = $this->reloadRoom()->artist;
+        $this->assertSame([$first], $this->reloadRoom()->status->drawn);
+
+        $this->endTurn();
+        $second = $this->reloadRoom()->artist;
+        $this->assertSame([$first, $second], $this->reloadRoom()->status->drawn);
+
+        $this->endTurn();
+        $room = $this->reloadRoom();
+        $this->assertSame(1, $room->status->round);
+        $this->assertSame([$room->artist], $room->status->drawn);
+    }
+
+    public function test_join_leave_and_kick_events_carry_the_updated_turn_count(): void
+    {
+        Queue::fake();
+        Event::fake([Join::class, Leave::class, PlayerKicked::class]);
+        [$ana, $ben, $cy, $dee] = User::factory()->count(4)->create()->all();
+        $lobby = $this->makeLobby([$ana, $ben], rounds: 1);
+
+        app(RoomEntranceServiceInterface::class)->join($cy, $lobby);
+        Event::assertDispatched(Join::class, fn (Join $event) => $event->user->id === $cy->id && $event->turns_in_round === null);
+
+        app(GameServiceInterface::class)->start($ana, $this->reloadRoom());
+        app(RoomEntranceServiceInterface::class)->join($dee, $this->reloadRoom());
+        Event::assertDispatched(Join::class, fn (Join $event) => $event->user->id === $dee->id && $event->turns_in_round === 4);
+
+        // Not the owner, so ownership (and with it the kick below) stays with Ana.
+        $queued = collect($this->reloadRoom()->status->queue)->reject(fn (string $id) => in_array($id, [$ana->id, $dee->id], true))->first();
+        app(RoomEntranceServiceInterface::class)->leave(User::find($queued), $this->reloadRoom());
+        Event::assertDispatched(Leave::class, fn (Leave $event) => $event->user_id === $queued && $event->turns_in_round === 3);
+
+        app(RoomEntranceServiceInterface::class)->kick($ana, $this->reloadRoom(), $dee->id);
+        Event::assertDispatched(PlayerKicked::class, fn (PlayerKicked $event) => $event->user_id === $dee->id && $event->turns_in_round === 2);
+    }
+
     public function test_leaver_is_removed_from_the_queue_and_skipped(): void
     {
         Queue::fake();
@@ -293,6 +380,7 @@ class TurnRotationTest extends TestCase
         $this->assertSame(0, $status->turn);
         $this->assertSame([], $status->queue);
         $this->assertSame(0, $status->turnInRound);
+        $this->assertSame([], $status->drawn);
     }
 
     public function test_new_rooms_default_to_three_rounds(): void

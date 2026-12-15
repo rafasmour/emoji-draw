@@ -178,6 +178,10 @@ export default function Game() {
             previousTerm: e.previous_term,
         });
     });
+    // Joiners are queued for this round and leavers unqueued, so the turn count can change mid-round.
+    useSocket(`room.${room.id}`, ['Join', 'Leave', 'PlayerKicked'], (e) => {
+        if (e.turns_in_round !== null) setTurnsInRound(e.turns_in_round);
+    });
     useSocket(
         `room.${room.id}.user.${currentUserId}`,
         'ArtistTermAssigned',
