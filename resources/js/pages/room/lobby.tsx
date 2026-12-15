@@ -2,6 +2,7 @@ import { EmojiAvatar } from '@/components/emoji/emoji-avatar';
 import { Emoji, EmojiIcon } from '@/components/emoji/emoji-icon';
 import { toastIcon } from '@/components/emoji/toast-icon';
 import { RoomChat } from '@/components/room/room-chat';
+import { SoundToggle } from '@/components/sound-toggle';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -20,6 +21,7 @@ import {
 } from '@/components/ui/tooltip';
 import { useSocket } from '@/connection/echo';
 import { useClipboard } from '@/hooks/use-clipboard';
+import { useGameSounds } from '@/hooks/use-game-sounds';
 import { useRoomConnectionLease } from '@/hooks/use-room-connection-lease';
 import { useRoomLeave } from '@/hooks/use-room-leave';
 import { useRoomUsers } from '@/hooks/use-room-users';
@@ -59,6 +61,7 @@ export default function Lobby() {
     );
 
     useRoomLeave(room.id);
+    useGameSounds(room.id, currentUserId);
     useRoomConnectionLease(
         room.id,
         props.roomConnection.heartbeatIntervalSeconds,
@@ -134,7 +137,10 @@ export default function Lobby() {
                                 </SettingChip>
                             </ul>
                         </div>
-                        <RoomCode code={room.id} />
+                        <div className="flex items-end gap-2">
+                            <RoomCode code={room.id} />
+                            <SoundToggle className="size-[2.625rem]" />
+                        </div>
                     </header>
 
                     <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">

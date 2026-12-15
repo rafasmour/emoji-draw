@@ -18,6 +18,8 @@ class User extends Authenticatable
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable, TwoFactorAuthenticatable;
 
+    public const DEFAULT_PREFERENCES = ['volume' => 100, 'mute' => false];
+
     /**
      * The attributes that are mass assignable.
      *
@@ -53,6 +55,21 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'is_guest' => 'boolean',
+        ];
+    }
+
+    /**
+     * Sound preferences, with defaults for users stored without them.
+     *
+     * @return array{volume: int, mute: bool}
+     */
+    public function soundPreferences(): array
+    {
+        $preferences = is_array($this->preferences) ? $this->preferences : [];
+
+        return [
+            'volume' => (int) ($preferences['volume'] ?? self::DEFAULT_PREFERENCES['volume']),
+            'mute' => (bool) ($preferences['mute'] ?? self::DEFAULT_PREFERENCES['mute']),
         ];
     }
 }

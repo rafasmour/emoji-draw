@@ -28,3 +28,9 @@ Route::middleware(['auth', 'ensure.not.guest'])->group(function () {
     Route::get('settings/two-factor', [TwoFactorAuthenticationController::class, 'show'])
         ->name('two-factor.show');
 });
+
+// Guests are real users, so they can keep their sound preferences too.
+Route::middleware('auth')->group(function () {
+    Route::patch('settings/preferences', [PreferencesController::class, 'update'])
+        ->name('preferences.update');
+});

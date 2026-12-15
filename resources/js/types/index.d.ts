@@ -32,6 +32,8 @@ export interface SharedData {
     roomConnection: {
         heartbeatIntervalSeconds: number;
     };
+    /** Sound settings; volume is 0-100. */
+    preferences: { volume: number; mute: boolean };
     sidebarOpen: boolean;
     [key: string]: unknown;
 }
