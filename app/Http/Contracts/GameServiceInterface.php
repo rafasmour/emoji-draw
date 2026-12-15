@@ -14,4 +14,9 @@ interface GameServiceInterface
     public function finish(Room $room): void;
 
     public function changeRound(Room $room): void;
+
+    /**
+     * End the current turn now when the artist is gone or every remaining guesser has guessed.
+     */
+    public function endTurnIfOver(Room $room): void;
 }
