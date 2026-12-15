@@ -9,6 +9,7 @@ use App\Http\Contracts\RoomSettingsServiceInterface;
 use App\Models\Room;
 use App\Models\User;
 use App\Support\RoomLock;
+use Illuminate\Support\Str;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
 class RoomSettingsService implements RoomSettingsServiceInterface
@@ -71,7 +72,7 @@ class RoomSettingsService implements RoomSettingsServiceInterface
         $changes = [];
 
         if ($old->rounds !== $new->rounds) {
-            $changes[] = "{$new->rounds} rounds";
+            $changes[] = $new->rounds.' '.Str::plural('round', $new->rounds);
         }
 
         if ($old->timeLimit !== $new->timeLimit) {
@@ -79,7 +80,7 @@ class RoomSettingsService implements RoomSettingsServiceInterface
         }
 
         if ($old->cap !== $new->cap) {
-            $changes[] = "up to {$new->cap} players";
+            $changes[] = "up to {$new->cap} ".Str::plural('player', $new->cap);
         }
 
         if ($old->difficulty !== $new->difficulty) {

@@ -253,6 +253,17 @@ class RoomSettingsTest extends TestCase
         Event::assertDispatched(ChatMessage::class);
     }
 
+    public function test_settings_chat_message_uses_singular_for_one(): void
+    {
+        Event::fake([RoomSettingsUpdated::class, ChatMessage::class]);
+        $owner = User::factory()->create();
+        $room = $this->makeRoom($owner);
+
+        app(RoomSettingsServiceInterface::class)->update($owner, $room, ['rounds' => 1, 'cap' => 1]);
+
+        $this->assertSame('Changed the settings: 1 round, up to 1 player', $this->reloadRoom()->chat->last()->message);
+    }
+
     public function test_unchanged_settings_do_not_post_a_chat_message(): void
     {
         Event::fake([RoomSettingsUpdated::class, ChatMessage::class]);
