@@ -24,6 +24,7 @@ class UpdateRoomSettingsRequest extends FormRequest
             'timeLimit' => ['sometimes', 'integer', Rule::in([30, 60, 120])],
             'difficulty' => ['sometimes', 'string', Rule::in(['easy', 'medium', 'hard'])],
             'categories' => ['sometimes', 'array'],
+            'categories.*' => ['string'],
             'rounds' => ['sometimes', 'integer', 'min:1', 'max:10'],
         ];
     }
