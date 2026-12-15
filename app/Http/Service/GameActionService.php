@@ -23,7 +23,11 @@ class GameActionService implements GameActionServiceInterface
 
     private const FIRST_GUESS_BONUS = 100;
 
-    private const ARTIST_SCORE_RATIO = 0.5;
+    /** Each player who guessed before you takes this much off your points... */
+    private const ORDER_DECAY = 0.1;
+
+    /** ...down to this share of them. */
+    private const MIN_ORDER_FACTOR = 0.5;
 
     public function __construct(
         private ChatServiceInterface $chatService,
@@ -80,15 +84,13 @@ class GameActionService implements GameActionServiceInterface
         if ($correct) {
             $roundEndsAt = Carbon::parse($room->status->time);
             $timeRemaining = $roundEndsAt->gt(now()) ? min($room->settings->timeLimit, (int) now()->diffInSeconds($roundEndsAt)) : 0;
-            $timeRatio = $room->settings->timeLimit > 0 ? $timeRemaining / $room->settings->timeLimit : 0;
-            $guesserScore = (int) floor($timeRatio * (self::MAX_POINTS - self::MIN_POINTS)) + self::MIN_POINTS;
-            $isFirstGuess = $room->status->guesses === 0;
+            $guessOrder = $room->status->guesses + 1;
+            $isFirstGuess = $guessOrder === 1;
+            $guesserScore = $this->guesserScore($timeRemaining, $room->settings->timeLimit, $guessOrder);
 
-            if ($isFirstGuess) {
-                $guesserScore += self::FIRST_GUESS_BONUS;
-            }
-
-            $artistScore = (int) floor($guesserScore * self::ARTIST_SCORE_RATIO);
+            // The artist earns the average of what this turn's guessers score.
+            $guessersInTurn = max(1, $room->users->filter(fn (RoomUser $u) => $u->id !== $room->artist)->count());
+            $artistScore = intdiv($guesserScore, $guessersInTurn);
 
             $userStats = new RoomUser(
                 id: $userStats->id,
@@ -162,6 +164,20 @@ class GameActionService implements GameActionServiceInterface
             broadcast(new CorrectGuess($user, $room, $guesserScore, $artistScore, $isFirstGuess));
             $this->gameService->endTurnIfOver($room);
         }
+    }
+
+    /**
+     * 50 to 500 points from time left, minus 10% per earlier guesser (down to half), +100 for the first guess.
+     */
+    private function guesserScore(int $timeRemaining, int $timeLimit, int $guessOrder): int
+    {
+        $timeRatio = $timeLimit > 0 ? $timeRemaining / $timeLimit : 0;
+        $timePoints = self::MIN_POINTS + (self::MAX_POINTS - self::MIN_POINTS) * $timeRatio;
+        $orderFactor = max(self::MIN_ORDER_FACTOR, 1 - self::ORDER_DECAY * ($guessOrder - 1));
+        // round() first so float noise (269.99999…) can't cost a point.
+        $points = (int) floor(round($timePoints * $orderFactor, 6));
+
+        return $guessOrder === 1 ? $points + self::FIRST_GUESS_BONUS : $points;
     }
 
     /** Nobody draws or guesses during the artist's get-ready intro. */

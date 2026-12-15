@@ -34,7 +34,7 @@ const STEPS: { emoji: string; tone: Tone; title: string; body: string }[] = [
         emoji: '🏁',
         tone: 'clover',
         title: 'Fast guesses score big',
-        body: 'Up to 500 points for a quick guess and 100 more for being first. The artist earns half of every guesser’s points.',
+        body: 'Up to 500 points for a quick guess and 100 more for being first. Each earlier guesser takes 10% off. The artist earns the guessers’ average.',
     },
 ];
 
