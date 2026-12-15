@@ -36,7 +36,7 @@ import {
 } from '@/requests/room/room';
 import { invite, rooms as roomIndex } from '@/routes/room';
 import { Room, SharedData } from '@/types';
-import { Head, usePage } from '@inertiajs/react';
+import { Head, router, usePage } from '@inertiajs/react';
 import { useEffect, useState } from 'react';
 import { ToastContainer, toast } from 'react-toastify';
 
@@ -67,34 +67,18 @@ export default function Lobby() {
         props.roomConnection.heartbeatIntervalSeconds,
     );
 
-    const { listen: listenChangeOwner } = useSocket(
-        `room.${room.id}`,
-        'ChangeOwner',
-        (e) => setOwner(e.new_owner_id),
+    useSocket(`room.${room.id}`, 'ChangeOwner', (e) =>
+        setOwner(e.new_owner_id),
     );
-    const { listen: listenStart } = useSocket(
-        `room.${room.id}`,
-        'StartGame',
-        () => {
-            window.location.href = `/room/${room.id}/game`;
-        },
-    );
-    const { listen: listenRoomDestroyed } = useSocket(
-        `room.${room.id}`,
-        'RoomDestroyed',
-        () => {
-            toast.error('The owner deleted this room.');
-            setTimeout(() => {
-                window.location.href = roomIndex().url;
-            }, 1200);
-        },
-    );
-
-    useEffect(() => {
-        listenStart();
-        listenChangeOwner();
-        listenRoomDestroyed();
-    }, [listenStart, listenChangeOwner, listenRoomDestroyed]);
+    useSocket(`room.${room.id}`, 'StartGame', () => {
+        router.visit(`/room/${room.id}/game`);
+    });
+    useSocket(`room.${room.id}`, 'RoomDestroyed', () => {
+        toast.error('The owner deleted this room.');
+        setTimeout(() => {
+            window.location.href = roomIndex().url;
+        }, 1200);
+    });
 
     const handleStart = async () => {
         setStarting(true);

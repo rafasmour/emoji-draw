@@ -11,14 +11,6 @@ const api = axios.create({
 
 const leavingRoomIds = new Set<string>();
 
-const getCsrfToken = (): string =>
-    decodeURIComponent(
-        document.cookie
-            .split('; ')
-            .find((row) => row.startsWith('XSRF-TOKEN='))
-            ?.split('=')[1] ?? '',
-    );
-
 const navigate = (url: string) => router.visit(url);
 
 const handleError = (error: unknown) => {
@@ -28,9 +20,9 @@ const handleError = (error: unknown) => {
 
 export const leaveRoom = async (
     roomId: string,
-    options: { shouldRedirect?: boolean; useBeacon?: boolean } = {},
+    options: { shouldRedirect?: boolean } = {},
 ) => {
-    const { shouldRedirect = true, useBeacon = false } = options;
+    const { shouldRedirect = true } = options;
 
     if (leavingRoomIds.has(roomId)) {
         return;
@@ -39,21 +31,16 @@ export const leaveRoom = async (
     leavingRoomIds.add(roomId);
 
     try {
-        if (useBeacon) {
-            const url = `/room/${roomId}/leave`;
-            const token = getCsrfToken();
-            const data = new FormData();
-            data.append('_token', token);
-            navigator.sendBeacon(url, data);
-            return;
-        }
         const res = await api.post(`/room/${roomId}/leave`);
+        // router.visit fires Inertia's `before` event synchronously, so the
+        // useRoomLeave listener still sees this leave as in flight.
         if (shouldRedirect) {
             navigate(res.data.redirect);
         }
     } catch (error) {
-        leavingRoomIds.delete(roomId);
         handleError(error);
+    } finally {
+        leavingRoomIds.delete(roomId);
     }
 };
 
