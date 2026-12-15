@@ -39,7 +39,14 @@ import { leaveRoom, sendGuess } from '@/requests/room/room';
 import { rooms } from '@/routes/room/';
 import { Room, SharedData } from '@/types';
 import { Head, router, usePage } from '@inertiajs/react';
-import { CSSProperties, FormEvent, useCallback, useRef, useState } from 'react';
+import {
+    CSSProperties,
+    FormEvent,
+    useCallback,
+    useEffect,
+    useRef,
+    useState,
+} from 'react';
 import { ToastContainer, toast } from 'react-toastify';
 
 // Treat the page load as the start of a turn if it is this fresh.
@@ -73,6 +80,13 @@ export default function Game() {
     const [endsAt, setEndsAt] = useState<number>(
         () => Date.now() + Number(room.status.time) * 1000,
     );
+    // Drawing and guessing open after the artist's get-ready intro.
+    const [startsAt, setStartsAt] = useState<number>(
+        () => Date.now() + Number(room.status.starts_in) * 1000,
+    );
+    const [turnStarted, setTurnStarted] = useState<boolean>(
+        () => Number(room.status.starts_in) <= 0,
+    );
     const [term, setTerm] = useState<string>(room.status.term ?? '');
     const [hint, setHint] = useState<string>(room.status.hint ?? '');
     // The phrase as typed by this player once they guess it, so their tiles fill in.
@@ -97,6 +111,7 @@ export default function Game() {
                 totalRounds,
                 turn: room.status.turn_in_round + 1,
                 turnsInRound: room.status.turns_in_round,
+                startsAt: Date.now() + Number(room.status.starts_in) * 1000,
                 artist: artistUser
                     ? { id: artistUser.id, name: artistUser.name }
                     : null,
@@ -123,10 +138,14 @@ export default function Game() {
     const iGuessed =
         users.find((user) => user.id === currentUserId)?.guessed ?? false;
     const lockedMessage = isArtist
-        ? "🎨 You're drawing this turn"
-        : iGuessed
-          ? '✅ You got it! Next turn soon'
-          : null;
+        ? turnStarted
+            ? "🎨 You're drawing this turn"
+            : '🤫 Read your phrase, drawing starts soon'
+        : !turnStarted
+          ? '⏳ Get ready, guessing opens soon'
+          : iGuessed
+            ? '✅ You got it! Next turn soon'
+            : null;
 
     useRoomLeave(room.id);
     useRoomConnectionLease(
@@ -143,6 +162,13 @@ export default function Game() {
         );
     };
 
+    useEffect(() => {
+        const wait = startsAt - Date.now();
+        if (wait <= 0) return;
+        const timer = setTimeout(() => setTurnStarted(true), wait);
+        return () => clearTimeout(timer);
+    }, [startsAt]);
+
     const dismissAnnouncement = useCallback(() => {
         setAnnouncement(null);
         if (gameOver.current) router.visit(`/room/${room.id}/results`);
@@ -157,6 +183,9 @@ export default function Game() {
         setTurnInRound(e.turn_in_round);
         setTurnsInRound(e.turns_in_round);
         setEndsAt(Date.now() + Number(e.time) * 1000);
+        const turnStartsAt = Date.now() + Number(e.starts_in) * 1000;
+        setStartsAt(turnStartsAt);
+        setTurnStarted(Number(e.starts_in) <= 0);
         setTerm(
             assignedTerm.current?.turn === e.turn
                 ? assignedTerm.current.term
@@ -173,6 +202,7 @@ export default function Game() {
             totalRounds,
             turn: e.turn_in_round + 1,
             turnsInRound: e.turns_in_round,
+            startsAt: turnStartsAt,
             artist: artistName ? { id: e.artist_id, name: artistName } : null,
             isArtist: e.artist_id === currentUserId,
             previousTerm: e.previous_term,
@@ -331,6 +361,7 @@ export default function Game() {
                             roomId={room.id}
                             defaultStrokes={room.canvas}
                             isArtist={isArtist}
+                            locked={!turnStarted}
                             artistName={artistName}
                             boardRef={boardRef}
                             className="min-h-0 flex-1"
@@ -450,6 +481,7 @@ export default function Game() {
             <RoundOverlay
                 announcement={announcement}
                 onDone={dismissAnnouncement}
+                phrase={isArtist ? term : undefined}
             />
             <EmojiBurstLayer bursts={bursts} />
 

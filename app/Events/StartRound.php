@@ -22,7 +22,11 @@ class StartRound implements ShouldBroadcastNow
 
     public string $artist_id;
 
+    /** Seconds until the turn ends, get-ready intro included. */
     public string $time;
+
+    /** Seconds until drawing and guessing open (the get-ready intro). */
+    public float $starts_in;
 
     public int $round;
 
@@ -45,6 +49,9 @@ class StartRound implements ShouldBroadcastNow
     ) {
         $this->artist_id = $room->artist;
         $this->time = now()->diffInSeconds($room->status->time);
+        $this->starts_in = $room->status->startsAt === ''
+            ? 0
+            : max(0, now()->diffInSeconds($room->status->startsAt));
         $this->round = $room->status->round;
         $this->turn = $room->status->turn;
         $this->turn_in_round = $room->status->turnInRound;

@@ -4,6 +4,7 @@ namespace App\Jobs;
 
 use App\Http\Contracts\GameServiceInterface;
 use App\Models\Room;
+use Carbon\Carbon;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Queue\SerializesModels;
@@ -43,7 +44,7 @@ class RoundHandler implements ShouldQueue
                 $this->room,
                 $this->room->status->turn,
                 $this->room->status->time,
-            )->delay(now()->addSeconds($roomSettings->timeLimit));
+            )->delay(Carbon::parse($this->room->status->time));
         }
     }
 }

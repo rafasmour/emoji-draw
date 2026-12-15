@@ -3,7 +3,7 @@ import { EmojiIcon } from '@/components/emoji/emoji-icon';
 import { HintTiles } from '@/components/emoji/hint-tiles';
 import { roundTone, termWords, TONE_FILL, TONE_WASH } from '@/lib/emoji';
 import { cn } from '@/lib/utils';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 
 export type RoundAnnouncement =
     | {
@@ -13,6 +13,8 @@ export type RoundAnnouncement =
           /** 1-based turn within the round, when the game has turns. */
           turn?: number;
           turnsInRound?: number;
+          /** Epoch ms when the turn starts; until then this is the get-ready intro. */
+          startsAt?: number;
           artist: { id: string; name: string } | null;
           isArtist: boolean;
           previousTerm?: string | null;
@@ -27,17 +29,41 @@ interface RoundOverlayProps {
     onDone: () => void;
     /** Fill the nearest positioned parent instead of the whole viewport. */
     contained?: boolean;
+    /** The artist's secret phrase, shown to them during the get-ready intro. */
+    phrase?: string;
 }
 
-const durationFor = (announcement: RoundAnnouncement) =>
-    announcement.previousTerm ? 3600 : 2600;
+const introMsLeft = (announcement: RoundAnnouncement) =>
+    announcement.kind === 'round' && announcement.startsAt
+        ? announcement.startsAt - Date.now()
+        : 0;
+
+// The get-ready intro keeps the overlay up until the turn starts.
+const durationFor = (announcement: RoundAnnouncement) => {
+    const intro = introMsLeft(announcement);
+    if (intro > 0) return intro;
+    return announcement.previousTerm ? 3600 : 2600;
+};
 
 export function RoundOverlay({
     announcement,
     onDone,
     contained = false,
+    phrase,
 }: RoundOverlayProps) {
     const [draining, setDraining] = useState(false);
+    // Re-render a few times a second while the get-ready countdown runs.
+    const [, setTick] = useState(0);
+    const duration = useMemo(
+        () => (announcement ? durationFor(announcement) : 0),
+        [announcement],
+    );
+
+    useEffect(() => {
+        if (!announcement || introMsLeft(announcement) <= 0) return;
+        const timer = setInterval(() => setTick((tick) => tick + 1), 250);
+        return () => clearInterval(timer);
+    }, [announcement]);
 
     useEffect(() => {
         if (!announcement) {
@@ -46,7 +72,7 @@ export function RoundOverlay({
         }
 
         const frame = requestAnimationFrame(() => setDraining(true));
-        const timer = setTimeout(onDone, durationFor(announcement));
+        const timer = setTimeout(onDone, duration);
         const onKey = (event: KeyboardEvent) => {
             if (event.key === 'Escape') onDone();
         };
@@ -57,7 +83,7 @@ export function RoundOverlay({
             clearTimeout(timer);
             window.removeEventListener('keydown', onKey);
         };
-    }, [announcement, onDone]);
+    }, [announcement, duration, onDone]);
 
     if (!announcement) return null;
 
@@ -72,6 +98,10 @@ export function RoundOverlay({
         announcement.kind === 'round' &&
         announcement.round === announcement.totalRounds &&
         announcement.totalRounds > 1;
+    const introSeconds = Math.max(
+        0,
+        Math.ceil(introMsLeft(announcement) / 1000),
+    );
 
     return (
         <div
@@ -144,13 +174,40 @@ export function RoundOverlay({
                                     🔥 Final round!
                                 </div>
                             )}
+                            {introSeconds > 0 && announcement.isArtist && (
+                                <div className="mt-5 space-y-3">
+                                    <div className="font-mono text-[0.65rem] font-semibold tracking-[0.2em] text-muted-foreground uppercase">
+                                        🤫 Your phrase · only you can see it
+                                    </div>
+                                    {phrase ? (
+                                        <HintTiles
+                                            words={termWords(phrase)}
+                                            size={contained ? 'sm' : 'md'}
+                                            stagger
+                                        />
+                                    ) : (
+                                        <div className="text-sm font-semibold text-muted-foreground">
+                                            ⏳ Your phrase is on its way…
+                                        </div>
+                                    )}
+                                </div>
+                            )}
                             <div
                                 className={cn(
                                     'mt-5 flex items-center justify-center gap-3 font-semibold',
                                     contained ? 'text-base' : 'text-lg',
                                 )}
                             >
-                                {announcement.isArtist ? (
+                                {announcement.isArtist && introSeconds > 0 ? (
+                                    <>
+                                        <EmojiIcon
+                                            emoji="🎨"
+                                            tone={tone}
+                                            size="md"
+                                        />
+                                        <span>Get ready to draw</span>
+                                    </>
+                                ) : announcement.isArtist ? (
                                     <>
                                         <EmojiIcon
                                             emoji="🎨"
@@ -169,7 +226,9 @@ export function RoundOverlay({
                                             <span className="font-bold">
                                                 {announcement.artist.name}
                                             </span>{' '}
-                                            is drawing
+                                            {introSeconds > 0
+                                                ? 'is getting ready'
+                                                : 'is drawing'}
                                         </span>
                                     </>
                                 ) : (
@@ -183,6 +242,22 @@ export function RoundOverlay({
                                     </>
                                 )}
                             </div>
+                            {introSeconds > 0 && (
+                                <div className="mt-4 inline-flex items-center gap-2 rounded-full bg-muted px-3 py-1 text-sm font-semibold">
+                                    <span aria-hidden="true">⏳</span>
+                                    <span>
+                                        {announcement.isArtist
+                                            ? 'Drawing starts in'
+                                            : 'Guessing opens in'}
+                                    </span>
+                                    <span
+                                        key={introSeconds}
+                                        className="inline-block animate-pop-in font-mono text-base font-bold tabular-nums"
+                                    >
+                                        {introSeconds}
+                                    </span>
+                                </div>
+                            )}
                         </>
                     ) : (
                         <>
@@ -208,7 +283,7 @@ export function RoundOverlay({
                     style={{
                         transform: draining ? 'scaleX(0)' : 'scaleX(1)',
                         transitionProperty: 'transform',
-                        transitionDuration: `${durationFor(announcement)}ms`,
+                        transitionDuration: `${duration}ms`,
                     }}
                 />
             </div>

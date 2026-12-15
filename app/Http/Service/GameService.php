@@ -64,16 +64,18 @@ class GameService implements GameServiceInterface
         // A round is everyone drawing once, in a shuffled order.
         $queue = $room->users->pluck('id')->unique()->shuffle()->values();
         $room->artist = $queue->shift();
+        [$startsAt, $endsAt] = $this->turnClock($roomSettings->timeLimit);
         $room->status = new RoomStatus(
             started: true,
             round: 0,
-            time: Carbon::now()->addSeconds($roomSettings->timeLimit)->toDateTimeString('second'),
+            time: $endsAt,
             term: $this->randomTerm(),
             guesses: 0,
             turn: 0,
             queue: $queue->all(),
             turnInRound: 0,
             drawn: [$room->artist],
+            startsAt: $startsAt,
         );
         $room->save();
 
@@ -81,11 +83,10 @@ class GameService implements GameServiceInterface
             $room,
             $room->status->turn,
             $room->status->time,
-        )->delay(now()->addSeconds($roomSettings->timeLimit));
+        )->delay(Carbon::parse($room->status->time));
         broadcast(new StartGame($room));
         $this->broadcastRoundStarted($room);
-        HintHandler::dispatch($room, $room->status->turn)
-            ->delay(now()->addSeconds(HintHandler::HINT_INTERVAL_SECONDS));
+        $this->dispatchFirstHint($room);
     }
 
     public function stop(User $user, Room $room, bool $systemStop = false): void
@@ -199,16 +200,18 @@ class GameService implements GameServiceInterface
         $room->artist = $queue->shift();
         $drawn[] = $room->artist;
 
+        [$startsAt, $endsAt] = $this->turnClock($roomSettings->timeLimit);
         $room->status = new RoomStatus(
             started: $status->started,
             round: $round,
-            time: Carbon::now()->addSeconds($roomSettings->timeLimit)->toDateTimeString('second'),
+            time: $endsAt,
             term: $this->randomTerm(),
             guesses: 0,
             turn: $status->turn + 1,
             queue: $queue->all(),
             turnInRound: $turnInRound,
             drawn: $drawn,
+            startsAt: $startsAt,
         );
         $room->canvas = [];
 
@@ -236,8 +239,7 @@ class GameService implements GameServiceInterface
         $this->chatService->broadcastMessage($room, $message);
         broadcast(new ClearCanvas($room));
 
-        HintHandler::dispatch($room, $room->status->turn)
-            ->delay(now()->addSeconds(HintHandler::HINT_INTERVAL_SECONDS));
+        $this->dispatchFirstHint($room);
     }
 
     public function endTurnIfOver(Room $room): void
@@ -260,6 +262,27 @@ class GameService implements GameServiceInterface
             $room->status->turn,
             $room->status->time,
         );
+    }
+
+    /**
+     * When the next turn opens (after the get-ready intro) and when it ends.
+     *
+     * @return array{0: string, 1: string}
+     */
+    private function turnClock(int $timeLimit): array
+    {
+        $startsAt = Carbon::now()->addSeconds((int) config('room.turn_intro_seconds'));
+
+        return [
+            $startsAt->toDateTimeString('second'),
+            $startsAt->copy()->addSeconds($timeLimit)->toDateTimeString('second'),
+        ];
+    }
+
+    private function dispatchFirstHint(Room $room): void
+    {
+        HintHandler::dispatch($room, $room->status->turn)
+            ->delay(Carbon::parse($room->status->startsAt)->addSeconds(HintHandler::HINT_INTERVAL_SECONDS));
     }
 
     private function broadcastRoundStarted(Room $room, ?string $previousTerm = null): void

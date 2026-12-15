@@ -22,6 +22,7 @@ class RoomStatusCast implements CastsAttributes
             queue: array_values(array_map('strval', $data['queue'] ?? [])),
             turnInRound: (int) ($data['turnInRound'] ?? 0),
             drawn: array_values(array_map('strval', $data['drawn'] ?? [])),
+            startsAt: (string) ($data['startsAt'] ?? ''),
         );
     }
 

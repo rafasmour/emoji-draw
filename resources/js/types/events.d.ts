@@ -91,7 +91,10 @@ export interface EventPayloads {
     StartRound: {
         event: 'StartRound';
         artist_id: string;
+        /** Seconds until the turn ends, get-ready intro included. */
         time: string;
+        /** Seconds until drawing and guessing open. */
+        starts_in: number;
         round: number;
         /** Game-wide turn counter, matches ArtistTermAssigned.turn. */
         turn: number;

@@ -14,8 +14,10 @@ interface CountdownRingProps {
 
 const URGENT_SECONDS = 10;
 
-const secondsUntil = (endsAt: number) =>
-    Math.max(0, Math.ceil((endsAt - Date.now()) / 1000));
+// Before a turn starts (get-ready intro) endsAt is more than `duration` away;
+// hold the ring full until the turn actually starts.
+const secondsUntil = (endsAt: number, duration: number) =>
+    Math.min(duration, Math.max(0, Math.ceil((endsAt - Date.now()) / 1000)));
 
 export function CountdownRing({
     endsAt,
@@ -25,16 +27,19 @@ export function CountdownRing({
     className,
 }: CountdownRingProps) {
     const [ticking, setTicking] = useState(() =>
-        endsAt === undefined ? 0 : secondsUntil(endsAt),
+        endsAt === undefined ? 0 : secondsUntil(endsAt, duration),
     );
     const secondsLeft = seconds ?? ticking;
 
     useEffect(() => {
         if (endsAt === undefined) return;
-        setTicking(secondsUntil(endsAt));
-        const timer = setInterval(() => setTicking(secondsUntil(endsAt)), 250);
+        setTicking(secondsUntil(endsAt, duration));
+        const timer = setInterval(
+            () => setTicking(secondsUntil(endsAt, duration)),
+            250,
+        );
         return () => clearInterval(timer);
-    }, [endsAt]);
+    }, [endsAt, duration]);
 
     const radius = 17.5;
     const circumference = 2 * Math.PI * radius;
