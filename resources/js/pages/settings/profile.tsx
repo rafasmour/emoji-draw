@@ -7,11 +7,13 @@ import DeleteUser from '@/components/delete-user';
 import { Emoji } from '@/components/emoji/emoji-icon';
 import HeadingSmall from '@/components/heading-small';
 import InputError from '@/components/input-error';
+import TextLink from '@/components/text-link';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import AppLayout from '@/layouts/app-layout';
 import SettingsLayout from '@/layouts/settings/layout';
+import { register } from '@/routes';
 import { edit } from '@/routes/profile';
 
 const breadcrumbs: BreadcrumbItem[] = [
@@ -23,6 +25,7 @@ const breadcrumbs: BreadcrumbItem[] = [
 
 export default function Profile() {
     const { auth } = usePage<SharedData>().props;
+    const isGuest = auth.user?.is_guest ?? false;
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
@@ -31,8 +34,14 @@ export default function Profile() {
             <SettingsLayout>
                 <div className="space-y-6">
                     <HeadingSmall
-                        title="Profile information"
-                        description="Update your name and email address"
+                        title={
+                            isGuest ? 'Your nickname' : 'Profile information'
+                        }
+                        description={
+                            isGuest
+                                ? 'This is the name other players see'
+                                : 'Update your name and email address'
+                        }
                         emoji="👤"
                         tone="sky"
                     />
@@ -47,7 +56,9 @@ export default function Profile() {
                         {({ processing, recentlySuccessful, errors }) => (
                             <>
                                 <div className="grid gap-2">
-                                    <Label htmlFor="name">Name</Label>
+                                    <Label htmlFor="name">
+                                        {isGuest ? 'Nickname' : 'Name'}
+                                    </Label>
 
                                     <Input
                                         id="name"
@@ -55,8 +66,12 @@ export default function Profile() {
                                         defaultValue={auth.user.name}
                                         name="name"
                                         required
-                                        autoComplete="name"
-                                        placeholder="Full name"
+                                        autoComplete={
+                                            isGuest ? 'nickname' : 'name'
+                                        }
+                                        placeholder={
+                                            isGuest ? 'Nickname' : 'Full name'
+                                        }
                                     />
 
                                     <InputError
@@ -65,25 +80,29 @@ export default function Profile() {
                                     />
                                 </div>
 
-                                <div className="grid gap-2">
-                                    <Label htmlFor="email">Email address</Label>
+                                {!isGuest && (
+                                    <div className="grid gap-2">
+                                        <Label htmlFor="email">
+                                            Email address
+                                        </Label>
 
-                                    <Input
-                                        id="email"
-                                        type="email"
-                                        className="mt-1 block w-full"
-                                        defaultValue={auth.user.email}
-                                        name="email"
-                                        required
-                                        autoComplete="username"
-                                        placeholder="Email address"
-                                    />
+                                        <Input
+                                            id="email"
+                                            type="email"
+                                            className="mt-1 block w-full"
+                                            defaultValue={auth.user.email}
+                                            name="email"
+                                            required
+                                            autoComplete="username"
+                                            placeholder="Email address"
+                                        />
 
-                                    <InputError
-                                        className="mt-2"
-                                        message={errors.email}
-                                    />
-                                </div>
+                                        <InputError
+                                            className="mt-2"
+                                            message={errors.email}
+                                        />
+                                    </div>
+                                )}
 
                                 <div className="flex items-center gap-4">
                                     <Button
@@ -109,9 +128,22 @@ export default function Profile() {
                             </>
                         )}
                     </Form>
+
+                    {isGuest && (
+                        <p className="flex items-start gap-2 text-sm text-muted-foreground">
+                            <Emoji>✍️</Emoji>
+                            <span>
+                                Want to keep your scores?{' '}
+                                <TextLink href={register()}>
+                                    Create an account
+                                </TextLink>{' '}
+                                and your progress comes with you.
+                            </span>
+                        </p>
+                    )}
                 </div>
 
-                <DeleteUser />
+                {!isGuest && <DeleteUser />}
             </SettingsLayout>
         </AppLayout>
     );

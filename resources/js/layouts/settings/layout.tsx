@@ -6,16 +6,18 @@ import { cn } from '@/lib/utils';
 import { edit as editAppearance } from '@/routes/appearance';
 import { edit as editPassword } from '@/routes/password';
 import { edit } from '@/routes/profile';
-import { type NavItem } from '@/types';
-import { Link } from '@inertiajs/react';
+import { type NavItem, type SharedData } from '@/types';
+import { Link, usePage } from '@inertiajs/react';
 import { type PropsWithChildren } from 'react';
 
+const profileNavItem: NavItem = {
+    title: 'Profile',
+    href: edit(),
+    emoji: '👤',
+};
+
 const sidebarNavItems: NavItem[] = [
-    {
-        title: 'Profile',
-        href: edit(),
-        emoji: '👤',
-    },
+    profileNavItem,
     {
         title: 'Password',
         href: editPassword(),
@@ -34,6 +36,10 @@ const sidebarNavItems: NavItem[] = [
 ];
 
 export default function SettingsLayout({ children }: PropsWithChildren) {
+    const { auth } = usePage<SharedData>().props;
+    // Guests can only change their nickname.
+    const navItems = auth.user?.is_guest ? [profileNavItem] : sidebarNavItems;
+
     // When server-side rendering, we only render the layout on the client...
     if (typeof window === 'undefined') {
         return null;
@@ -53,7 +59,7 @@ export default function SettingsLayout({ children }: PropsWithChildren) {
             <div className="flex flex-col lg:flex-row lg:space-x-12">
                 <aside className="w-full max-w-xl lg:w-52">
                     <nav aria-label="Settings" className="flex flex-col gap-1">
-                        {sidebarNavItems.map((item, index) => {
+                        {navItems.map((item, index) => {
                             const isActive =
                                 currentPath ===
                                 (typeof item.href === 'string'

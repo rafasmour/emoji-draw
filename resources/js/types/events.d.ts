@@ -84,6 +84,11 @@ export interface EventPayloads {
         message: string;
         turns_in_round: number | null;
     };
+    PlayerRenamed: {
+        event: 'PlayerRenamed';
+        user_id: string;
+        name: string;
+    };
     RoomDestroyed: {
         event: 'RoomDestroyed';
     };

@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { type Tone } from '@/lib/emoji';
 import { createRoom } from '@/lib/utils';
 import { login, register } from '@/routes';
+import { edit as editProfile } from '@/routes/profile';
 import { rooms } from '@/routes/room';
 import { type SharedData } from '@/types';
 import { Head, Link, usePage } from '@inertiajs/react';
@@ -70,6 +71,22 @@ export default function Welcome() {
                         </Link>
                         {isGuest ? (
                             <>
+                                {user && (
+                                    <Link
+                                        href={editProfile()}
+                                        title="Change nickname"
+                                        className="hidden items-center gap-2 rounded-full bg-card py-1 pr-3 pl-1 surface-sm outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50 sm:flex"
+                                    >
+                                        <EmojiAvatar
+                                            id={String(user.id)}
+                                            className="size-7 border text-sm"
+                                        />
+                                        <span className="max-w-28 truncate">
+                                            {user.name}
+                                        </span>
+                                        <Emoji>✏️</Emoji>
+                                    </Link>
+                                )}
                                 <Link
                                     href={login()}
                                     className="hidden rounded-lg px-3 py-2 outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50 sm:inline-block"
