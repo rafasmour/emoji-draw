@@ -35,6 +35,7 @@ import {
     leaveRoom,
     startGame,
 } from '@/requests/room/room';
+import { show as showProfile } from '@/routes/profile';
 import { invite, rooms as roomIndex } from '@/routes/room';
 import { Room, SharedData } from '@/types';
 import { Head, router, usePage } from '@inertiajs/react';
@@ -195,9 +196,18 @@ export default function Lobby() {
                                                     src={user.avatar}
                                                     className="size-16 text-3xl"
                                                 />
-                                                <div className="w-full truncate font-semibold">
+                                                {/* New tab: leaving the lobby page leaves the room. */}
+                                                <a
+                                                    href={showProfile.url(
+                                                        user.id,
+                                                    )}
+                                                    target="_blank"
+                                                    rel="noreferrer"
+                                                    title={`Open ${user.name}'s profile in a new tab`}
+                                                    className="block w-full truncate font-semibold underline-offset-4 hover:underline"
+                                                >
                                                     {user.name}
-                                                </div>
+                                                </a>
                                                 {isMe && <Badge>You</Badge>}
                                                 {isOwner && !isMe && (
                                                     <div className="flex gap-1">

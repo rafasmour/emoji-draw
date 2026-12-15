@@ -6,8 +6,9 @@ import { Button } from '@/components/ui/button';
 import { avatarFor, PODIUM_MEDALS } from '@/lib/emoji';
 import { cn } from '@/lib/utils';
 import { leaveRoom } from '@/requests/room/room';
+import { show as showProfile } from '@/routes/profile';
 import { Room, SharedData } from '@/types';
-import { Head, router, usePage } from '@inertiajs/react';
+import { Head, Link, router, usePage } from '@inertiajs/react';
 import { useEffect, useMemo, useState } from 'react';
 
 interface ResultsRoom {
@@ -149,7 +150,10 @@ export default function Results() {
                                                     {PODIUM_MEDALS[slot.rank]}
                                                 </span>
                                             </div>
-                                            <div className="w-full truncate font-semibold">
+                                            <Link
+                                                href={showProfile(user.id)}
+                                                className="block w-full truncate font-semibold underline-offset-4 hover:underline"
+                                            >
                                                 {user.name}
                                                 {isMe && (
                                                     <span className="sr-only">
@@ -157,7 +161,7 @@ export default function Results() {
                                                         (you)
                                                     </span>
                                                 )}
-                                            </div>
+                                            </Link>
                                             <div className="font-mono text-sm font-bold tabular-nums">
                                                 {user.score} pts
                                             </div>
@@ -228,9 +232,14 @@ export default function Results() {
                                             />
                                             <div className="min-w-0 flex-1">
                                                 <div className="flex items-center gap-2">
-                                                    <span className="truncate font-semibold">
+                                                    <Link
+                                                        href={showProfile(
+                                                            user.id,
+                                                        )}
+                                                        className="truncate font-semibold underline-offset-4 hover:underline"
+                                                    >
                                                         {user.name}
-                                                    </span>
+                                                    </Link>
                                                     {isMe && <Badge>You</Badge>}
                                                 </div>
                                                 {/* GameService::finish() currently zeroes this before results load. */}

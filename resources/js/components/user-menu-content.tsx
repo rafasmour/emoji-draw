@@ -8,7 +8,7 @@ import {
 import { UserInfo } from '@/components/user-info';
 import { useMobileNavigation } from '@/hooks/use-mobile-navigation';
 import { login, logout, register } from '@/routes';
-import { edit } from '@/routes/profile';
+import { edit, show } from '@/routes/profile';
 import { type User } from '@/types';
 import { Link, router } from '@inertiajs/react';
 
@@ -34,6 +34,17 @@ export function UserMenuContent({ user }: UserMenuContentProps) {
                 </DropdownMenuLabel>
                 <DropdownMenuSeparator />
                 <DropdownMenuGroup>
+                    <DropdownMenuItem asChild>
+                        <Link
+                            className="block w-full"
+                            href={show(String(user.id))}
+                            as="button"
+                            onClick={cleanup}
+                        >
+                            <Emoji className="mr-2">👤</Emoji>
+                            My profile
+                        </Link>
+                    </DropdownMenuItem>
                     <DropdownMenuItem asChild>
                         <Link
                             className="block w-full"
@@ -84,6 +95,17 @@ export function UserMenuContent({ user }: UserMenuContentProps) {
             </DropdownMenuLabel>
             <DropdownMenuSeparator />
             <DropdownMenuGroup>
+                <DropdownMenuItem asChild>
+                    <Link
+                        className="block w-full"
+                        href={show(String(user.id))}
+                        as="button"
+                        onClick={cleanup}
+                    >
+                        <Emoji className="mr-2">👤</Emoji>
+                        My profile
+                    </Link>
+                </DropdownMenuItem>
                 <DropdownMenuItem asChild>
                     <Link
                         className="block w-full"
