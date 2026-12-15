@@ -12,6 +12,7 @@ use App\Events\StartRound;
 use App\Events\StopGame;
 use App\Http\Contracts\ChatServiceInterface;
 use App\Http\Contracts\GameServiceInterface;
+use App\Http\Contracts\StatsServiceInterface;
 use App\Jobs\HintHandler;
 use App\Jobs\RoundHandler;
 use App\Models\Room;
@@ -27,6 +28,7 @@ class GameService implements GameServiceInterface
 
     public function __construct(
         private ChatServiceInterface $chatService,
+        private StatsServiceInterface $statsService,
     ) {}
 
     public function start(User $user, Room $room): void
@@ -72,12 +74,7 @@ class GameService implements GameServiceInterface
         $roomChat = $room->chat ?? [];
         $roomChat[] = $message;
         $room->chat = $roomChat;
-        $room->users = $room->users->map(fn (RoomUser $roomUser) => $roomUser->with(
-            score: 0,
-            guesses: 0,
-            correct_guesses: 0,
-            guessed: false,
-        ));
+        $room->users = $room->users->map(fn (RoomUser $roomUser) => $roomUser->withoutGameCounters()->with(score: 0));
 
         // A round is everyone drawing once, in a shuffled order.
         $queue = $room->users->pluck('id')->unique()->shuffle()->values();
@@ -129,11 +126,7 @@ class GameService implements GameServiceInterface
             term: '',
             guesses: 0,
         );
-        $room->users = $room->users->map(fn (RoomUser $u) => $u->with(
-            guesses: 0,
-            correct_guesses: 0,
-            guessed: false,
-        ));
+        $room->users = $room->users->map(fn (RoomUser $u) => $u->withoutGameCounters());
         $room->artist = null;
         $room->save();
 
@@ -144,22 +137,10 @@ class GameService implements GameServiceInterface
     private function finishGame(Room $room): void
     {
         $lastTerm = $room->status->term;
-        $room->users = $room->users->map(function (RoomUser $userStats) {
-            $user = User::find($userStats->id);
-            if ($user) {
-                $user->guess_count = $userStats->guesses;
-                if ($userStats->guesses > 0) {
-                    $user->guess_accuracy = $userStats->correct_guesses / $userStats->guesses;
-                }
-                $user->save();
-            }
-
-            return $userStats->with(
-                guesses: 0,
-                correct_guesses: 0,
-                guessed: false,
-            );
-        });
+        $this->countFinishedTurn($room);
+        // Only players still seated at the end get this game added to their stats.
+        $this->statsService->recordGame($room);
+        $room->users = $room->users->map(fn (RoomUser $seat) => $seat->withoutGameCounters());
 
         $room->status = new RoomStatus(
             started: false,
@@ -191,6 +172,7 @@ class GameService implements GameServiceInterface
         $previousTerm = $status->term;
         $previousArtist = $room->artist;
         $playerIds = $room->users->pluck('id')->unique()->values();
+        $this->countFinishedTurn($room);
 
         // Next artist comes from this round's queue; an empty queue starts a new round.
         $round = $status->round;
@@ -263,6 +245,20 @@ class GameService implements GameServiceInterface
             $room->status->turn,
             $room->status->time,
         );
+    }
+
+    /**
+     * Credit the turn that just ended to its artist's drawing counters, if they're still here.
+     */
+    private function countFinishedTurn(Room $room): void
+    {
+        $guessed = $room->status->guesses > 0;
+
+        $room->users = $room->users->map(fn (RoomUser $seat) => $seat->id !== $room->artist ? $seat : $seat->with(
+            turns_drawn: $seat->turns_drawn + 1,
+            turns_guessed: $seat->turns_guessed + ($guessed ? 1 : 0),
+            turns_unguessed: $seat->turns_unguessed + ($guessed ? 0 : 1),
+        ));
     }
 
     /**

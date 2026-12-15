@@ -37,6 +37,7 @@ Ana scores **252** for the turn. Points are rounded down at each step.
 - Rooms have settings for player cap, public/private, rounds (1–10) and time limit (30/60/120s)
 - About 100 seeded terms (short phrases like "night owl"), tagged with difficulty and category
 - Browser tabs send heartbeats; players whose connection lapses are removed, and empty rooms are deleted
+- Lifetime drawing and guessing stats (games, accuracy, first guesses, time to guess, how often your drawings get guessed) are recorded for every player, guests included, who is still in the room when a game finishes
 
 Note: terms are currently picked at random from the whole pool. The room's difficulty and category settings are stored but not yet used for term selection, and there is no settings UI in the lobby yet.
 

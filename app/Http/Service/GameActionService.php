@@ -107,20 +107,26 @@ class GameActionService implements GameActionServiceInterface
             $guessersInTurn = max(1, $room->users->filter(fn (RoomUser $u) => $u->id !== $room->artist)->count());
             $artistScore = intdiv($guesserScore, $guessersInTurn);
 
+            $secondsToGuess = $room->settings->timeLimit - $timeRemaining;
             $userStats = $userStats->with(
                 score: $userStats->score + $guesserScore,
                 correct_guesses: $userStats->correct_guesses + 1,
                 guessed: true,
+                first_guesses: $userStats->first_guesses + ($isFirstGuess ? 1 : 0),
+                guess_seconds: $userStats->guess_seconds + $secondsToGuess,
             );
 
             $artistId = $room->artist;
-            $room->users = $room->users->map(function (RoomUser $roomUser) use ($artistId, $artistScore, $user, $userStats) {
+            $room->users = $room->users->map(function (RoomUser $roomUser) use ($artistId, $artistScore, $isFirstGuess, $secondsToGuess, $user, $userStats) {
                 if ($roomUser->id === $user->id) {
                     return $userStats;
                 }
 
                 if ($roomUser->id === $artistId) {
-                    return $roomUser->with(score: $roomUser->score + $artistScore);
+                    return $roomUser->with(
+                        score: $roomUser->score + $artistScore,
+                        first_guess_seconds: $roomUser->first_guess_seconds + ($isFirstGuess ? $secondsToGuess : 0),
+                    );
                 }
 
                 return $roomUser;

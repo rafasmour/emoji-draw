@@ -12,6 +12,7 @@ use App\Http\Contracts\RoomConnectionLeaseServiceInterface;
 use App\Http\Contracts\RoomEntranceServiceInterface;
 use App\Http\Contracts\RoomOwnerServiceInterface;
 use App\Http\Contracts\RoomSettingsServiceInterface;
+use App\Http\Contracts\StatsServiceInterface;
 use App\Http\Service\ChatService;
 use App\Http\Service\GameActionService;
 use App\Http\Service\GameService;
@@ -20,6 +21,7 @@ use App\Http\Service\RoomEntranceService;
 use App\Http\Service\RoomOwnerService;
 use App\Http\Service\RoomService;
 use App\Http\Service\RoomSettingsService;
+use App\Http\Service\StatsService;
 use App\Http\Service\TermService;
 use App\Http\Service\UserService;
 use App\Models\Room;
@@ -44,6 +46,7 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(RoomServiceInterface::class, RoomService::class);
         $this->app->bind(UserServiceInterface::class, UserService::class);
         $this->app->bind(TermServiceInterface::class, TermService::class);
+        $this->app->bind(StatsServiceInterface::class, StatsService::class);
     }
 
     /**
