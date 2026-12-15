@@ -2,7 +2,6 @@
 
 namespace App\Http\Service;
 
-use App\DataObjects\RoomStatus;
 use App\DataObjects\RoomUser;
 use App\Events\CanvasStroke;
 use App\Events\CorrectGuess;
@@ -71,15 +70,7 @@ class GameActionService implements GameActionServiceInterface
         $artistScore = 0;
         $isFirstGuess = false;
 
-        $userStats = new RoomUser(
-            id: $userStats->id,
-            name: $userStats->name,
-            score: $userStats->score,
-            guesses: $userStats->guesses + 1,
-            correct_guesses: $userStats->correct_guesses,
-            guessed: $userStats->guessed,
-            room_token: $userStats->room_token,
-        );
+        $userStats = $userStats->with(guesses: $userStats->guesses + 1);
 
         if ($correct) {
             $roundEndsAt = Carbon::parse($room->status->time);
@@ -92,14 +83,10 @@ class GameActionService implements GameActionServiceInterface
             $guessersInTurn = max(1, $room->users->filter(fn (RoomUser $u) => $u->id !== $room->artist)->count());
             $artistScore = intdiv($guesserScore, $guessersInTurn);
 
-            $userStats = new RoomUser(
-                id: $userStats->id,
-                name: $userStats->name,
+            $userStats = $userStats->with(
                 score: $userStats->score + $guesserScore,
-                guesses: $userStats->guesses,
                 correct_guesses: $userStats->correct_guesses + 1,
                 guessed: true,
-                room_token: $userStats->room_token,
             );
 
             $artistId = $room->artist;
@@ -109,32 +96,13 @@ class GameActionService implements GameActionServiceInterface
                 }
 
                 if ($roomUser->id === $artistId) {
-                    return new RoomUser(
-                        id: $roomUser->id,
-                        name: $roomUser->name,
-                        score: $roomUser->score + $artistScore,
-                        guesses: $roomUser->guesses,
-                        correct_guesses: $roomUser->correct_guesses,
-                        guessed: $roomUser->guessed,
-                        room_token: $roomUser->room_token,
-                    );
+                    return $roomUser->with(score: $roomUser->score + $artistScore);
                 }
 
                 return $roomUser;
             });
 
-            $room->status = new RoomStatus(
-                started: $room->status->started,
-                round: $room->status->round,
-                time: $room->status->time,
-                term: $room->status->term,
-                guesses: $room->status->guesses + 1,
-                turn: $room->status->turn,
-                queue: $room->status->queue,
-                turnInRound: $room->status->turnInRound,
-                drawn: $room->status->drawn,
-                startsAt: $room->status->startsAt,
-            );
+            $room->status = $room->status->with(guesses: $room->status->guesses + 1);
 
             $message = [
                 'user_id' => $user->id,

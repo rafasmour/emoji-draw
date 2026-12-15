@@ -13,4 +13,12 @@ readonly class RoomUser
         public bool $guessed,
         public ?string $room_token = null,
     ) {}
+
+    /**
+     * A copy with the given fields changed (named arguments); every other field is kept.
+     */
+    public function with(mixed ...$changes): self
+    {
+        return new self(...array_merge(get_object_vars($this), $changes));
+    }
 }
