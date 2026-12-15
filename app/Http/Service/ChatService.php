@@ -6,6 +6,7 @@ use App\Events\ChatMessage;
 use App\Http\Contracts\ChatServiceInterface;
 use App\Models\Room;
 use App\Models\User;
+use App\Support\RoomLock;
 use HTMLPurifier;
 use HTMLPurifier_Config;
 
@@ -22,11 +23,13 @@ class ChatService implements ChatServiceInterface
             'user' => $user->name,
             'message' => $clean,
         ];
-        $roomChat = $room->chat ?? [];
-        $roomChat[] = $entry;
-        $room->chat = $roomChat;
-        $room->save();
-        $room->refresh();
+
+        RoomLock::run($room, function () use ($room, $entry) {
+            $roomChat = $room->chat ?? [];
+            $roomChat[] = $entry;
+            $room->chat = $roomChat;
+            $room->save();
+        });
 
         $this->broadcastMessage($room, $entry);
     }

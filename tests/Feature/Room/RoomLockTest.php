@@ -4,6 +4,7 @@ namespace Tests\Feature\Room;
 
 use App\DataObjects\RoomSettings;
 use App\DataObjects\RoomStatus;
+use App\Http\Contracts\ChatServiceInterface;
 use App\Http\Contracts\GameActionServiceInterface;
 use App\Http\Contracts\GameServiceInterface;
 use App\Http\Contracts\RoomEntranceServiceInterface;
@@ -150,6 +151,21 @@ class RoomLockTest extends TestCase
         $this->assertTrue($room->users->contains('id', $ben->id));
         $this->assertTrue($room->users->contains('id', $cy->id));
         $this->assertCount(2, $room->chat);
+    }
+
+    public function test_chat_messages_from_stale_models_both_persist(): void
+    {
+        [$ana, $ben] = User::factory()->count(2)->create()->all();
+        $room = $this->makeRoom([$ana, $ben], started: false);
+        $staleForAna = $this->freshCopy($room);
+        $staleForBen = $this->freshCopy($room);
+
+        app(ChatServiceInterface::class)->sendMessage($ana, $staleForAna, 'hello');
+        app(ChatServiceInterface::class)->sendMessage($ben, $staleForBen, 'hi there');
+
+        $room = $this->freshCopy($room);
+        $this->assertSame(['hello', 'hi there'], collect($room->chat)->pluck('message')->all());
+        $this->assertRoomUnlocked($room);
     }
 
     public function test_guess_and_leave_from_stale_models_both_persist(): void
