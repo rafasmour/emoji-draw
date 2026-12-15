@@ -26,6 +26,7 @@ class PlayerProfileController extends Controller
                 'id' => (string) $user->getKey(),
                 'name' => $user->name,
                 'is_guest' => (bool) $user->is_guest,
+                'avatar_url' => $user->avatar_url,
             ],
             'stats' => $this->statsService->forUser($user),
             'is_self' => $request->user()->is($user),

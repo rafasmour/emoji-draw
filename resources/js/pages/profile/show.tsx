@@ -29,7 +29,12 @@ interface GuessingStats {
 }
 
 type ProfilePageProps = SharedData & {
-    player: { id: string; name: string; is_guest: boolean };
+    player: {
+        id: string;
+        name: string;
+        is_guest: boolean;
+        avatar_url: string | null;
+    };
     stats: { games: number; drawing: DrawingStats; guessing: GuessingStats };
     is_self: boolean;
 };
@@ -74,6 +79,7 @@ export default function PlayerProfile() {
                             <EmojiAvatar
                                 id={player.id}
                                 name={player.name}
+                                src={player.avatar_url}
                                 className="size-24 border-4 border-card text-5xl shadow-lg sm:size-28 sm:text-6xl"
                             />
                         </div>

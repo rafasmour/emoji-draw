@@ -7,6 +7,7 @@ use App\DataObjects\GuessingStats;
 use App\DataObjects\UserStats;
 use App\Http\Contracts\StatsServiceInterface;
 use App\Models\User;
+use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia as Assert;
 use Mockery\MockInterface;
 use Tests\TestCase;
@@ -122,6 +123,27 @@ class PlayerProfileTest extends TestCase
 
         $this->assertAuthenticated();
         $this->assertTrue((bool) auth()->user()->is_guest);
+    }
+
+    public function test_profile_shows_the_uploaded_picture(): void
+    {
+        Storage::fake('public');
+        $player = User::factory()->create();
+        $player->forceFill(['avatar' => 'avatars/ana.png'])->save();
+        $viewer = User::factory()->create();
+
+        $this
+            ->actingAs($viewer)
+            ->get(route('profile.show', $player))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('player.avatar_url', Storage::disk('public')->url('avatars/ana.png'))
+            );
+
+        $this
+            ->actingAs($viewer)
+            ->get(route('profile.show', $viewer))
+            ->assertInertia(fn (Assert $page) => $page->where('player.avatar_url', null));
     }
 
     public function test_guest_profiles_can_be_viewed(): void

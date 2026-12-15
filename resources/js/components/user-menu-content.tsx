@@ -37,7 +37,7 @@ export function UserMenuContent({ user }: UserMenuContentProps) {
                     <DropdownMenuItem asChild>
                         <Link
                             className="block w-full"
-                            href={show(user.id)}
+                            href={show(String(user.id))}
                             as="button"
                             onClick={cleanup}
                         >
@@ -98,7 +98,7 @@ export function UserMenuContent({ user }: UserMenuContentProps) {
                 <DropdownMenuItem asChild>
                     <Link
                         className="block w-full"
-                        href={show(user.id)}
+                        href={show(String(user.id))}
                         as="button"
                         onClick={cleanup}
                     >
