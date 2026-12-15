@@ -16,6 +16,8 @@ interface RoomChatProps {
     /** Shown instead of the form when the player can't send right now. */
     lockedMessage?: string | null;
     shakeKey?: number;
+    /** Bumped after a near-miss guess to flash "so close!". */
+    closeKey?: number;
     currentUserId?: string;
     onSend?: (message: string) => void;
 }
@@ -59,6 +61,7 @@ export function RoomChat({
     showForm = true,
     lockedMessage = null,
     shakeKey,
+    closeKey,
     currentUserId,
     onSend,
 }: RoomChatProps) {
@@ -210,6 +213,7 @@ export function RoomChat({
                             }
                             submitLabel={guess ? 'Guess' : 'Send'}
                             shakeKey={shakeKey}
+                            closeKey={closeKey}
                         />
                     )}
                 </footer>

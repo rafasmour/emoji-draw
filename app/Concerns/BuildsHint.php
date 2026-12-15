@@ -19,4 +19,10 @@ trait BuildsHint
 
         return rtrim($result);
     }
+
+    /** Hints stop at half of the letters (rounded down) so the phrase is never given away. */
+    protected function maxHintReveals(string $term): int
+    {
+        return intdiv(mb_strlen(str_replace(' ', '', $term)), 2);
+    }
 }

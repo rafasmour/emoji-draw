@@ -93,6 +93,7 @@ export default function Game() {
     const [solvedTerm, setSolvedTerm] = useState<string>('');
     const [guessMessage, setGuessMessage] = useState<string>('');
     const [shakeKey, setShakeKey] = useState<number>(0);
+    const [closeKey, setCloseKey] = useState<number>(0);
     const [pops, setPops] = useState<GuessPop[]>([]);
     const [confirmLeave, setConfirmLeave] = useState<boolean>(false);
     const [announcement, setAnnouncement] = useState<RoundAnnouncement | null>(
@@ -221,6 +222,11 @@ export default function Game() {
             setTerm(e.term);
         },
     );
+    // A near miss isn't shown in chat (it would give the answer away); only we hear about it.
+    useSocket(`room.${room.id}.user.${currentUserId}`, 'CloseGuess', () => {
+        setShakeKey((key) => key + 1);
+        setCloseKey((key) => key + 1);
+    });
     useSocket(`room.${room.id}`, 'RevealHint', (e) => {
         if (!isArtist) setHint(e.hint);
     });
@@ -433,6 +439,7 @@ export default function Game() {
                                     placeholder="Type your guess"
                                     submitLabel="Guess"
                                     shakeKey={shakeKey}
+                                    closeKey={closeKey}
                                 />
                             )}
                         </div>
@@ -465,6 +472,7 @@ export default function Game() {
                             guess
                             lockedMessage={lockedMessage}
                             shakeKey={shakeKey}
+                            closeKey={closeKey}
                             currentUserId={currentUserId}
                             onSend={(text) => {
                                 lastGuess.current = text;
