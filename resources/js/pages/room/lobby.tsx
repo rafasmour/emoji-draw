@@ -109,7 +109,8 @@ export default function Lobby() {
                                 className="flex flex-wrap gap-2"
                             >
                                 <SettingChip emoji="🔁" tone="sky">
-                                    {settings.rounds} rounds
+                                    {settings.rounds}{' '}
+                                    {settings.rounds === 1 ? 'round' : 'rounds'}
                                 </SettingChip>
                                 <SettingChip emoji="⏱️" tone="tangerine">
                                     {settings.timeLimit}s per turn
@@ -121,7 +122,8 @@ export default function Lobby() {
                                     {settings.public ? 'Public' : 'Private'}
                                 </SettingChip>
                                 <SettingChip emoji="👥" tone="sun">
-                                    Up to {settings.cap} players
+                                    Up to {settings.cap}{' '}
+                                    {settings.cap === 1 ? 'player' : 'players'}
                                 </SettingChip>
                                 <SettingChip emoji="🌶️" tone="cherry">
                                     <span className="capitalize">
