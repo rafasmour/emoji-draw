@@ -11,6 +11,7 @@ readonly class RoomStatus
      * @param  int  $turnInRound  0-based position of the current turn within the round
      * @param  array<int, string>  $drawn  ids of the players who drew (or are drawing) this round
      * @param  string  $startsAt  when drawing and guessing open, after the get-ready intro; `time` is when the turn ends
+     * @param  array<int, string>  $usedTerms  terms played so far this game, the current one included (no repeats)
      */
     public function __construct(
         public bool $started,
@@ -23,6 +24,7 @@ readonly class RoomStatus
         public int $turnInRound = 0,
         public array $drawn = [],
         public string $startsAt = '',
+        public array $usedTerms = [],
     ) {}
 
     /**

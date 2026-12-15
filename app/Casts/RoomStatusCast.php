@@ -23,6 +23,7 @@ class RoomStatusCast implements CastsAttributes
             turnInRound: (int) ($data['turnInRound'] ?? 0),
             drawn: array_values(array_map('strval', $data['drawn'] ?? [])),
             startsAt: (string) ($data['startsAt'] ?? ''),
+            usedTerms: array_values(array_map('strval', $data['usedTerms'] ?? [])),
         );
     }
 

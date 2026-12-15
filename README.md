@@ -41,7 +41,7 @@ Ana scores **252** for the turn. Points are rounded down at each step.
 - Lifetime drawing and guessing stats (games, accuracy, first guesses, time to guess, how often your drawings get guessed) are recorded for every player, guests included, who is still in the room when a game finishes
 - Read-only admin overview at `/admin`, unlocked by the `ADMIN_KEY` env value (no admin account; off when unset): live rooms, players, accounts vs guests, lifetime stats, top players and term counts, refreshed every 15 seconds
 
-Note: terms are currently picked at random from the whole pool. The room's difficulty and category settings are stored but not yet used for term selection.
+Each turn's term is picked at random from the room's difficulty and language (and its categories, when any are set), and never repeats within a game. When those run out the pick widens step by step (any category, then any difficulty, then repeats), so a game never runs dry. Starting a game needs seeded terms: run `db:seed` (or `db:seed --class=TermSeeder`) first.
 
 ## Tech stack
 
