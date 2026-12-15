@@ -75,6 +75,15 @@ export const startGame = async (roomId: string) => {
     }
 };
 
+// Everyone, the owner included, is sent to the lobby by the StopGame event.
+export const stopGame = async (roomId: string) => {
+    try {
+        await api.post(`/room/${roomId}/stop`);
+    } catch (error) {
+        handleError(error);
+    }
+};
+
 export const joinRoom = async (roomId: string) => {
     try {
         const res = await api.post('/room/join', { room_id: roomId });
