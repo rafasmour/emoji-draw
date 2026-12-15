@@ -3,7 +3,6 @@
 namespace App\Http\Service;
 
 use App\Contracts\RoomServiceInterface;
-use App\DataObjects\RoomStatus;
 use App\DataObjects\RoomUser;
 use App\Events\Join;
 use App\Events\Leave;
@@ -63,7 +62,7 @@ class RoomEntranceService implements RoomEntranceServiceInterface
 
         // A late joiner still gets a turn this round, unless they already drew in it before leaving.
         if ($room->status->started && ! $room->status->hasTurnThisRound($user->id)) {
-            $this->setTurnQueue($room, [...$room->status->queue, $user->id]);
+            $room->status = $room->status->with(queue: [...$room->status->queue, $user->id]);
         }
 
         $message = [
@@ -185,27 +184,7 @@ class RoomEntranceService implements RoomEntranceServiceInterface
     private function removeFromTurnQueue(Room $room, string $userId): void
     {
         if ($room->status->started && in_array($userId, $room->status->queue, true)) {
-            $this->setTurnQueue($room, array_values(array_diff($room->status->queue, [$userId])));
+            $room->status = $room->status->with(queue: array_values(array_diff($room->status->queue, [$userId])));
         }
-    }
-
-    /**
-     * @param  array<int, string>  $queue
-     */
-    private function setTurnQueue(Room $room, array $queue): void
-    {
-        $status = $room->status;
-        $room->status = new RoomStatus(
-            started: $status->started,
-            round: $status->round,
-            time: $status->time,
-            term: $status->term,
-            guesses: $status->guesses,
-            turn: $status->turn,
-            queue: $queue,
-            turnInRound: $status->turnInRound,
-            drawn: $status->drawn,
-            startsAt: $status->startsAt,
-        );
     }
 }

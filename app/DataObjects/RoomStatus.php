@@ -25,6 +25,14 @@ readonly class RoomStatus
         public string $startsAt = '',
     ) {}
 
+    /**
+     * A copy with the given fields changed (named arguments); every other field is kept.
+     */
+    public function with(mixed ...$changes): self
+    {
+        return new self(...array_merge(get_object_vars($this), $changes));
+    }
+
     public function turnsInRound(): int
     {
         return $this->turnInRound + 1 + count($this->queue);

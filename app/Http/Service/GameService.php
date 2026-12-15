@@ -51,14 +51,11 @@ class GameService implements GameServiceInterface
         $roomChat = $room->chat ?? [];
         $roomChat[] = $message;
         $room->chat = $roomChat;
-        $room->users = $room->users->map(fn (RoomUser $roomUser) => new RoomUser(
-            id: $roomUser->id,
-            name: $roomUser->name,
+        $room->users = $room->users->map(fn (RoomUser $roomUser) => $roomUser->with(
             score: 0,
             guesses: 0,
             correct_guesses: 0,
             guessed: false,
-            room_token: $roomUser->room_token,
         ));
 
         // A round is everyone drawing once, in a shuffled order.
@@ -111,14 +108,10 @@ class GameService implements GameServiceInterface
             term: '',
             guesses: 0,
         );
-        $room->users = $room->users->map(fn (RoomUser $u) => new RoomUser(
-            id: $u->id,
-            name: $u->name,
-            score: $u->score,
+        $room->users = $room->users->map(fn (RoomUser $u) => $u->with(
             guesses: 0,
             correct_guesses: 0,
             guessed: false,
-            room_token: $u->room_token,
         ));
         $room->artist = null;
         $room->save();
@@ -140,14 +133,10 @@ class GameService implements GameServiceInterface
                 $user->save();
             }
 
-            return new RoomUser(
-                id: $userStats->id,
-                name: $userStats->name,
-                score: $userStats->score,
+            return $userStats->with(
                 guesses: 0,
                 correct_guesses: 0,
                 guessed: false,
-                room_token: $userStats->room_token,
             );
         });
 
@@ -201,8 +190,7 @@ class GameService implements GameServiceInterface
         $drawn[] = $room->artist;
 
         [$startsAt, $endsAt] = $this->turnClock($roomSettings->timeLimit);
-        $room->status = new RoomStatus(
-            started: $status->started,
+        $room->status = $status->with(
             round: $round,
             time: $endsAt,
             term: $this->randomTerm(),
@@ -215,15 +203,7 @@ class GameService implements GameServiceInterface
         );
         $room->canvas = [];
 
-        $room->users = $room->users->map(fn (RoomUser $usr) => new RoomUser(
-            id: $usr->id,
-            name: $usr->name,
-            score: $usr->score,
-            guesses: $usr->guesses,
-            correct_guesses: $usr->correct_guesses,
-            guessed: false,
-            room_token: $usr->room_token,
-        ));
+        $room->users = $room->users->map(fn (RoomUser $usr) => $usr->with(guessed: false));
 
         $message = [
             'user_id' => '1',
