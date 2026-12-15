@@ -26,6 +26,9 @@ export interface SharedData {
     name: string;
     quote: { message: string; author: string };
     auth: Auth;
+    flash: {
+        error: string | null;
+    };
     roomConnection: {
         heartbeatIntervalSeconds: number;
     };

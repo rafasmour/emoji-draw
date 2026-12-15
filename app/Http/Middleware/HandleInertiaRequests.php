@@ -45,6 +45,9 @@ class HandleInertiaRequests extends Middleware
             'auth' => fn () => [
                 'user' => $request->user(),
             ],
+            'flash' => fn () => [
+                'error' => $request->session()->get('error'),
+            ],
             'roomConnection' => [
                 'heartbeatIntervalSeconds' => (int) config('room.heartbeat_interval_seconds'),
             ],
