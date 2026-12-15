@@ -8,6 +8,7 @@ use App\DataObjects\RoomUser;
 use App\Events\PlayerRenamed;
 use App\Models\Room;
 use App\Models\User;
+use App\Support\RoomLock;
 
 class UserService implements UserServiceInterface
 {
@@ -54,11 +55,13 @@ class UserService implements UserServiceInterface
             return;
         }
 
-        $room->users = $room->users->map(fn (RoomUser $seat) => $seat->id === $user->id
-            ? new RoomUser(...[...(array) $seat, 'name' => $user->name])
-            : $seat);
-        $room->save();
+        RoomLock::run($room, function () use ($user, $room) {
+            $room->users = $room->users->map(fn (RoomUser $seat) => $seat->id === $user->id
+                ? $seat->with(name: $user->name)
+                : $seat);
+            $room->save();
 
-        broadcast(new PlayerRenamed($user, $room));
+            broadcast(new PlayerRenamed($user, $room));
+        });
     }
 }
