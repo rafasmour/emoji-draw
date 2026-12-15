@@ -33,6 +33,7 @@ Ana scores **252** for the turn. Points are rounded down at each step.
 - Guests get a generated `Guest_XXXXXX` account on first visit; registered users also get profile, password, 2FA and appearance settings (Fortify)
 - Emoji canvas with an emoji picker and size control; strokes are validated server-side as emoji
 - Live room chat, player list, scores, countdown and hints over WebSockets
+- Sound effects synthesized in the browser (Web Audio, no audio files) for new turns, correct guesses, the last 10 seconds, game over and players joining; 🔊/🔇 in the lobby and game headers, volume under Settings → Preferences, saved per player (guests too)
 - Room owner can start/stop the game, kick players (kicked players can't rejoin) and destroy the room; ownership passes to a random player if the owner leaves
 - Rooms have settings for player cap, public/private, rounds (1–10) and time limit (30/60/120s)
 - About 100 seeded terms (short phrases like "night owl"), tagged with difficulty and category

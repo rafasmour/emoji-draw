@@ -14,6 +14,7 @@ import {
     RoundAnnouncement,
     RoundOverlay,
 } from '@/components/room/round-overlay';
+import { SoundToggle } from '@/components/sound-toggle';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -24,6 +25,7 @@ import {
     DialogTitle,
 } from '@/components/ui/dialog';
 import { useSocket } from '@/connection/echo';
+import { useGameSounds } from '@/hooks/use-game-sounds';
 import { useRoomConnectionLease } from '@/hooks/use-room-connection-lease';
 import { useRoomLeave } from '@/hooks/use-room-leave';
 import { useRoomUsers } from '@/hooks/use-room-users';
@@ -152,6 +154,7 @@ export default function Game() {
             : null;
 
     useRoomLeave(room.id);
+    useGameSounds(room.id, currentUserId, { startsAt, endsAt });
     useRoomConnectionLease(
         room.id,
         props.roomConnection.heartbeatIntervalSeconds,
@@ -379,6 +382,7 @@ export default function Game() {
                         duration={room.settings.timeLimit}
                         className="ml-auto sm:ml-0"
                     />
+                    <SoundToggle />
                 </header>
 
                 <div className="grid min-h-0 flex-1 gap-3 sm:gap-4 xl:grid-cols-[minmax(0,1fr)_22rem]">

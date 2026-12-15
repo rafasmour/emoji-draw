@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\User;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
@@ -48,6 +49,7 @@ class HandleInertiaRequests extends Middleware
             'flash' => fn () => [
                 'error' => $request->session()->get('error'),
             ],
+            'preferences' => fn () => $request->user()?->soundPreferences() ?? User::DEFAULT_PREFERENCES,
             'roomConnection' => [
                 'heartbeatIntervalSeconds' => (int) config('room.heartbeat_interval_seconds'),
             ],
