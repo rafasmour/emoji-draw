@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Auth;
 
+use App\Contracts\UserServiceInterface;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use Illuminate\Auth\Events\Registered;
@@ -16,8 +17,13 @@ use Inertia\Response;
 
 class RegisteredUserController extends Controller
 {
+    public function __construct(
+        private UserServiceInterface $userService,
+    ) {}
+
     /**
-     * Handle an incoming registration request.
+     * Handle an incoming registration request. A guest keeps their user id,
+     * room seat and scores: the guest account becomes the registered one.
      *
      * @throws ValidationException
      */
@@ -29,16 +35,11 @@ class RegisteredUserController extends Controller
             'password' => ['required', 'confirmed', Rules\Password::defaults()],
         ]);
 
-        $user = User::create([
+        $user = $this->userService->register([
             'name' => $request->name,
             'email' => $request->email,
             'password' => Hash::make($request->password),
-            'preferences' => [
-                'volume' => 100,
-                'mute' => false,
-            ],
-        ]);
-        $user->save();
+        ], $request->user());
 
         event(new Registered($user));
 

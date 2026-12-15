@@ -37,6 +37,20 @@ export function UserMenuContent({ user }: UserMenuContentProps) {
                     <DropdownMenuItem asChild>
                         <Link
                             className="block w-full"
+                            href={edit()}
+                            as="button"
+                            onClick={cleanup}
+                        >
+                            <Emoji className="mr-2">✏️</Emoji>
+                            Change nickname
+                        </Link>
+                    </DropdownMenuItem>
+                </DropdownMenuGroup>
+                <DropdownMenuSeparator />
+                <DropdownMenuGroup>
+                    <DropdownMenuItem asChild>
+                        <Link
+                            className="block w-full"
                             href={login()}
                             as="button"
                             onClick={cleanup}
