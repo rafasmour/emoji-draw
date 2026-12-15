@@ -127,6 +127,8 @@ class RoomEntranceService implements RoomEntranceServiceInterface
 
         broadcast(new Leave($user, $room))->toOthers();
         $this->chatService->broadcastMessage($room, $message);
+
+        $this->gameService->endTurnIfOver($room);
     }
 
     public function kick(User $owner, Room $room, string $targetUserId): void
@@ -168,5 +170,7 @@ class RoomEntranceService implements RoomEntranceServiceInterface
 
         broadcast(new PlayerKicked($playerKicked, $room, $kickedMessage));
         $this->chatService->broadcastMessage($room, $message);
+
+        $this->gameService->endTurnIfOver($room);
     }
 }

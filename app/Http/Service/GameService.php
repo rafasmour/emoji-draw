@@ -218,6 +218,28 @@ class GameService implements GameServiceInterface
             ->delay(now()->addSeconds(HintHandler::HINT_INTERVAL_SECONDS));
     }
 
+    public function endTurnIfOver(Room $room): void
+    {
+        if (! $room->status->started) {
+            return;
+        }
+
+        $artistPresent = $room->users->contains(fn (RoomUser $u) => $u->id === $room->artist);
+        $everyoneGuessed = $room->users
+            ->filter(fn (RoomUser $u) => $u->id !== $room->artist)
+            ->every(fn (RoomUser $u) => $u->guessed);
+
+        if ($artistPresent && ! $everyoneGuessed) {
+            return;
+        }
+
+        RoundHandler::dispatch(
+            $room,
+            $room->status->round,
+            $room->status->time,
+        );
+    }
+
     private function broadcastRoundStarted(Room $room, ?string $previousTerm = null): void
     {
         broadcast(new StartRound($room, $previousTerm));

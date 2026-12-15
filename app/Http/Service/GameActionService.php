@@ -8,7 +8,7 @@ use App\Events\CanvasStroke;
 use App\Events\CorrectGuess;
 use App\Http\Contracts\ChatServiceInterface;
 use App\Http\Contracts\GameActionServiceInterface;
-use App\Jobs\RoundHandler;
+use App\Http\Contracts\GameServiceInterface;
 use App\Models\Room;
 use App\Models\User;
 use Carbon\Carbon;
@@ -27,6 +27,7 @@ class GameActionService implements GameActionServiceInterface
 
     public function __construct(
         private ChatServiceInterface $chatService,
+        private GameServiceInterface $gameService,
     ) {}
 
     public function handleStroke(User $user, Room $room, array $data): void
@@ -150,15 +151,7 @@ class GameActionService implements GameActionServiceInterface
 
         if ($correct) {
             broadcast(new CorrectGuess($user, $room, $guesserScore, $artistScore, $isFirstGuess));
-
-            $nonArtistUsers = $room->users->filter(fn (RoomUser $u) => $u->id !== $room->artist);
-            if ($nonArtistUsers->every(fn (RoomUser $u) => $u->guessed)) {
-                RoundHandler::dispatch(
-                    $room,
-                    $room->status->round,
-                    $room->status->time,
-                );
-            }
+            $this->gameService->endTurnIfOver($room);
         }
     }
 
