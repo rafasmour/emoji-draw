@@ -7,7 +7,6 @@ use App\Http\Controllers\Controller;
 use App\Models\Room;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Inertia\Inertia;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
 class RoomEntranceController extends Controller
@@ -27,10 +26,6 @@ class RoomEntranceController extends Controller
         try {
             $this->roomEntranceService->join($request->user(), $room);
         } catch (HttpException $e) {
-            if ($e->getStatusCode() === 422) {
-                return Inertia::render('room/full', []);
-            }
-
             return response()->json(['message' => $e->getMessage()], $e->getStatusCode());
         }
 

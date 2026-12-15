@@ -2,8 +2,8 @@
 
 namespace App\Http\Controllers\Room;
 
+use App\Contracts\RoomServiceInterface;
 use App\Http\Controllers\Controller;
-use App\Http\Service\RoomService;
 use App\Models\Room;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpKernel\Exception\HttpException;
@@ -11,7 +11,7 @@ use Symfony\Component\HttpKernel\Exception\HttpException;
 class DestroyRoomController extends Controller
 {
     public function __construct(
-        private RoomService $roomService,
+        private RoomServiceInterface $roomService,
     ) {}
 
     public function destroy(Request $request, Room $room)
