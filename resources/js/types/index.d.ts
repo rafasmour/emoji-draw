@@ -1,3 +1,4 @@
+import { RoomSettingsPayload } from '@/types/events';
 import { InertiaLinkProps } from '@inertiajs/react';
 import React from 'react';
 
@@ -84,15 +85,7 @@ export interface Room {
         size: number;
         emoji: string;
     }>;
-    settings: {
-        cap: number;
-        password: string;
-        public: boolean;
-        rounds: number;
-        timeLimit: number;
-        rounds: number;
-        [key: string]: unknown;
-    };
+    settings: RoomSettingsPayload;
     owner: string;
     artist: string;
     created_at: string;

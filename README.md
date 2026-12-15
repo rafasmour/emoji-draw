@@ -35,12 +35,12 @@ Ana scores **252** for the turn. Points are rounded down at each step.
 - Live room chat, player list, scores, countdown and hints over WebSockets
 - Sound effects synthesized in the browser (Web Audio, no audio files) for new turns, correct guesses, the last 10 seconds, game over and players joining; 🔊/🔇 in the lobby and game headers, volume under Settings → Preferences, saved per player (guests too)
 - Room owner can start/stop the game, kick players (kicked players can't rejoin) and destroy the room; ownership passes to a random player if the owner leaves
-- Rooms have settings for player cap, public/private, rounds (1–10) and time limit (30/60/120s)
+- Rooms have settings for player cap, public/private, rounds (1–10), time limit (30/60/120s) and difficulty; the owner edits them from the lobby (not during a game) and everyone sees the changes live
 - About 100 seeded terms (short phrases like "night owl"), tagged with difficulty and category
 - Browser tabs send heartbeats; players whose connection lapses are removed, and empty rooms are deleted
 - Lifetime drawing and guessing stats (games, accuracy, first guesses, time to guess, how often your drawings get guessed) are recorded for every player, guests included, who is still in the room when a game finishes
 
-Note: terms are currently picked at random from the whole pool. The room's difficulty and category settings are stored but not yet used for term selection, and there is no settings UI in the lobby yet.
+Note: terms are currently picked at random from the whole pool. The room's difficulty and category settings are stored but not yet used for term selection.
 
 ## Tech stack
 

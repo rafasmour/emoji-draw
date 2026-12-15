@@ -1,4 +1,6 @@
+import { settings as updateSettingsRoute } from '@/routes/room/update';
 import { Room } from '@/types';
+import { RoomSettingsPayload } from '@/types/events';
 import { router } from '@inertiajs/react';
 import axios from 'axios';
 import { toast } from 'react-toastify';
@@ -77,6 +79,19 @@ export const joinRoom = async (roomId: string) => {
         navigate(res.data.redirect);
     } catch (error) {
         handleError(error);
+    }
+};
+
+export const updateRoomSettings = async (
+    roomId: string,
+    settings: Partial<RoomSettingsPayload>,
+): Promise<RoomSettingsPayload | null> => {
+    try {
+        const res = await api.patch(updateSettingsRoute(roomId).url, settings);
+        return res.data.settings;
+    } catch (error) {
+        handleError(error);
+        return null;
     }
 };
 
