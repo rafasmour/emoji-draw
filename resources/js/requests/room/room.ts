@@ -32,12 +32,15 @@ export const leaveRoom = async (
 
     try {
         const res = await api.post(`/room/${roomId}/leave`);
+        // router.visit fires Inertia's `before` event synchronously, so the
+        // useRoomLeave listener still sees this leave as in flight.
         if (shouldRedirect) {
             navigate(res.data.redirect);
         }
     } catch (error) {
-        leavingRoomIds.delete(roomId);
         handleError(error);
+    } finally {
+        leavingRoomIds.delete(roomId);
     }
 };
 
