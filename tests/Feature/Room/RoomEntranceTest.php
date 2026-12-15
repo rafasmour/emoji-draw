@@ -7,10 +7,12 @@ use App\DataObjects\RoomStatus;
 use App\DataObjects\RoomUser;
 use App\Events\OwnerLeave;
 use App\Events\PlayerKicked;
+use App\Http\Contracts\GameActionServiceInterface;
 use App\Http\Contracts\RoomEntranceServiceInterface;
 use App\Models\Room;
 use App\Models\User;
 use Illuminate\Broadcasting\PrivateChannel;
+use Illuminate\Support\Facades\Queue;
 use Inertia\Testing\AssertableInertia as Assert;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 use Tests\TestCase;
@@ -98,6 +100,88 @@ class RoomEntranceTest extends TestCase
         $this->assertCount(2, $room->users);
         $this->assertInstanceOf(RoomUser::class, $room->users->last());
         $this->assertEquals($joiner->id, $room->users->last()->id);
+    }
+
+    public function test_join_endpoint_redirects_to_lobby_when_game_not_started(): void
+    {
+        $owner = User::factory()->create();
+        $joiner = User::factory()->create();
+        $room = $this->makeRoom($owner);
+
+        $this
+            ->actingAs($joiner)
+            ->postJson(route('room.join'), ['room_id' => $room->id])
+            ->assertOk()
+            ->assertJson(['redirect' => route('room.lobby', $room)]);
+    }
+
+    public function test_join_endpoint_redirects_to_game_when_game_started(): void
+    {
+        $owner = User::factory()->create();
+        $other = User::factory()->create();
+        $joiner = User::factory()->create();
+        $room = $this->makeRoom($owner, [$other]);
+        $room->status = new RoomStatus(started: true, round: 0, time: '2099-01-01 00:00:00', term: 'apple', guesses: 0);
+        $room->save();
+
+        $this
+            ->actingAs($joiner)
+            ->postJson(route('room.join'), ['room_id' => $room->id])
+            ->assertOk()
+            ->assertJson(['redirect' => route('room.game', $room)]);
+
+        $room = $this->reloadRoom($room);
+        $lateJoiner = $room->users->firstWhere('id', $joiner->id);
+        $this->assertNotNull($lateJoiner);
+        $this->assertFalse($lateJoiner->guessed);
+    }
+
+    public function test_lobby_redirects_to_game_while_game_started(): void
+    {
+        $owner = User::factory()->create();
+        $other = User::factory()->create();
+        $room = $this->makeRoom($owner, [$other]);
+        $room->status = new RoomStatus(started: true, round: 0, time: '2099-01-01 00:00:00', term: 'apple', guesses: 0);
+        $room->save();
+
+        $this
+            ->actingAs($other)
+            ->get(route('room.lobby', $room))
+            ->assertRedirect(route('room.game', $room));
+    }
+
+    public function test_lobby_renders_when_game_not_started(): void
+    {
+        $owner = User::factory()->create();
+        $room = $this->makeRoom($owner);
+
+        $this
+            ->actingAs($owner)
+            ->get(route('room.lobby', $room))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page->component('room/lobby'));
+    }
+
+    public function test_late_joiner_can_guess_straight_away(): void
+    {
+        Queue::fake();
+        $owner = User::factory()->create();
+        $other = User::factory()->create();
+        $joiner = User::factory()->create();
+        $room = $this->makeRoom($owner, [$other]);
+        $room->artist = $owner->id;
+        $room->status = new RoomStatus(started: true, round: 0, time: '2099-01-01 00:00:00', term: 'apple', guesses: 0);
+        $room->save();
+
+        app(RoomEntranceServiceInterface::class)->join($joiner, $room);
+        $room = $this->reloadRoom($room);
+
+        app(GameActionServiceInterface::class)->handleGuess($joiner, $room, 'apple');
+
+        $room = $this->reloadRoom($room);
+        $lateJoiner = $room->users->firstWhere('id', $joiner->id);
+        $this->assertTrue($lateJoiner->guessed);
+        $this->assertGreaterThan(0, $lateJoiner->score);
     }
 
     public function test_user_switching_rooms_is_removed_from_the_previous_room(): void
