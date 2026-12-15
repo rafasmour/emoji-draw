@@ -10,6 +10,16 @@ export interface RoomUserPayload {
     room_token: string | null;
 }
 
+export interface RoomSettingsPayload {
+    difficulty: 'easy' | 'medium' | 'hard';
+    public: boolean;
+    cap: number;
+    rounds: number;
+    categories: string[];
+    language: string;
+    timeLimit: number;
+}
+
 export interface EventPayloads {
     ArtistTermAssigned: {
         event: 'ArtistTermAssigned';
@@ -77,10 +87,9 @@ export interface EventPayloads {
     RoomDestroyed: {
         event: 'RoomDestroyed';
     };
-    RoomPublicChanged: {
-        event: 'RoomPublicChanged';
-        public: boolean;
-        message: string;
+    RoomSettingsUpdated: {
+        event: 'RoomSettingsUpdated';
+        settings: RoomSettingsPayload;
     };
     StartGame: {
         event: 'StartGame';

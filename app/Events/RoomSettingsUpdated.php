@@ -2,6 +2,7 @@
 
 namespace App\Events;
 
+use App\DataObjects\RoomSettings;
 use App\Models\Room;
 use Illuminate\Broadcasting\Channel;
 use Illuminate\Broadcasting\InteractsWithSockets;
@@ -10,23 +11,21 @@ use Illuminate\Contracts\Broadcasting\ShouldBroadcastNow;
 use Illuminate\Foundation\Events\Dispatchable;
 use Illuminate\Queue\SerializesModels;
 
-class RoomPublicChanged implements ShouldBroadcastNow
+class RoomSettingsUpdated implements ShouldBroadcastNow
 {
     use Dispatchable, InteractsWithSockets, SerializesModels;
 
     /**
      * Create a new event instance.
      */
-    public string $message;
+    public string $event = 'RoomSettingsUpdated';
 
-    public string $event = 'RoomPublicChanged';
+    public RoomSettings $settings;
 
     public function __construct(
-        public bool $public,
         private Room $room,
     ) {
-        $status = $this->public ? 'public' : 'private';
-        $this->message = "The room is now $status!";
+        $this->settings = $room->settings;
     }
 
     /**
