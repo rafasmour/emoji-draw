@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\Auth\RegisteredUserController;
+use App\Http\Controllers\Profile\PlayerProfileController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
@@ -9,6 +10,8 @@ Route::middleware(['ensure.authenticated'])->group(function () {
     Route::get('/', function () {
         return Inertia::render('welcome');
     })->name('home');
+
+    Route::get('profile/{user}', [PlayerProfileController::class, 'show'])->name('profile.show');
 });
 $serverIp = gethostbyname(php_uname('n'));
 Route::redirect('/app/*', "wss://{$serverIp}:8080/app");
