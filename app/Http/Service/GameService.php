@@ -2,6 +2,7 @@
 
 namespace App\Http\Service;
 
+use App\Contracts\TermServiceInterface;
 use App\DataObjects\RoomStatus;
 use App\DataObjects\RoomUser;
 use App\Events\ArtistTermAssigned;
@@ -17,18 +18,16 @@ use App\Jobs\HintHandler;
 use App\Jobs\RoundHandler;
 use App\Models\Room;
 use App\Models\User;
-use App\RandomTerm;
 use App\Support\RoomLock;
 use Carbon\Carbon;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
 class GameService implements GameServiceInterface
 {
-    use RandomTerm;
-
     public function __construct(
         private ChatServiceInterface $chatService,
         private StatsServiceInterface $statsService,
+        private TermServiceInterface $termService,
     ) {}
 
     public function start(User $user, Room $room): void
@@ -80,17 +79,19 @@ class GameService implements GameServiceInterface
         $queue = $room->users->pluck('id')->unique()->shuffle()->values();
         $room->artist = $queue->shift();
         [$startsAt, $endsAt] = $this->turnClock($roomSettings->timeLimit);
+        $term = $this->termService->random($roomSettings);
         $room->status = new RoomStatus(
             started: true,
             round: 0,
             time: $endsAt,
-            term: $this->randomTerm(),
+            term: $term,
             guesses: 0,
             turn: 0,
             queue: $queue->all(),
             turnInRound: 0,
             drawn: [$room->artist],
             startsAt: $startsAt,
+            usedTerms: [$term],
         );
         $room->save();
 
@@ -193,16 +194,18 @@ class GameService implements GameServiceInterface
         $drawn[] = $room->artist;
 
         [$startsAt, $endsAt] = $this->turnClock($roomSettings->timeLimit);
+        $term = $this->termService->random($roomSettings, $status->usedTerms);
         $room->status = $status->with(
             round: $round,
             time: $endsAt,
-            term: $this->randomTerm(),
+            term: $term,
             guesses: 0,
             turn: $status->turn + 1,
             queue: $queue->all(),
             turnInRound: $turnInRound,
             drawn: $drawn,
             startsAt: $startsAt,
+            usedTerms: [...$status->usedTerms, $term],
         );
         $room->canvas = [];
 
