@@ -39,6 +39,7 @@ Ana scores **252** for the turn. Points are rounded down at each step.
 - About 2,200 terms (short phrases like "polar bear", "night owl" or "dragon at the dentist") in `database/data/terms.en.json`, tagged with difficulty (easy/medium/hard) and one of 12 categories; sources and licences are in `database/data/CREDITS.md`
 - Browser tabs send heartbeats; players whose connection lapses are removed, and empty rooms are deleted
 - Lifetime drawing and guessing stats (games, accuracy, first guesses, time to guess, how often your drawings get guessed) are recorded for every player, guests included, who is still in the room when a game finishes
+- Read-only admin overview at `/admin`, unlocked by the `ADMIN_KEY` env value (no admin account; off when unset): live rooms, players, accounts vs guests, lifetime stats, top players and term counts, refreshed every 15 seconds
 
 Note: terms are currently picked at random from the whole pool. The room's difficulty and category settings are stored but not yet used for term selection.
 
@@ -87,6 +88,7 @@ Deployment is handled by `.github/workflows/deploy-vps.yml`. It runs after the `
 4. runs `TermSeeder`, which syncs the terms collection with `database/data/terms.en.json` (idempotent, so new or edited phrases ship with every deploy)
 
 Required repository secrets: `VPS_IP`, `USER`, `DEPLOY_SSH_KEY`, `DEPLOY_SSH_PASSPHRASE`, `APP_KEY`, `DB_PASSWORD`, `DB_ROOT_PASSWORD`, `REVERB_APP_ID`, `REVERB_APP_KEY`, `REVERB_APP_SECRET`.
+Optional repository secret: `ADMIN_KEY` unlocks the admin overview at `/admin` (generate one with `openssl rand -hex 32`); leave it unset to keep the admin pages off (404).
 Required repository variable: `DOMAIN` (the app is served at `emoji-draw.${DOMAIN}`).
 
 ## Tests

@@ -5,6 +5,7 @@ namespace App\Providers;
 use App\Contracts\RoomServiceInterface;
 use App\Contracts\TermServiceInterface;
 use App\Contracts\UserServiceInterface;
+use App\Http\Contracts\AdminOverviewServiceInterface;
 use App\Http\Contracts\ChatServiceInterface;
 use App\Http\Contracts\GameActionServiceInterface;
 use App\Http\Contracts\GameServiceInterface;
@@ -13,6 +14,7 @@ use App\Http\Contracts\RoomEntranceServiceInterface;
 use App\Http\Contracts\RoomOwnerServiceInterface;
 use App\Http\Contracts\RoomSettingsServiceInterface;
 use App\Http\Contracts\StatsServiceInterface;
+use App\Http\Service\AdminOverviewService;
 use App\Http\Service\ChatService;
 use App\Http\Service\GameActionService;
 use App\Http\Service\GameService;
@@ -47,6 +49,7 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(UserServiceInterface::class, UserService::class);
         $this->app->bind(TermServiceInterface::class, TermService::class);
         $this->app->bind(StatsServiceInterface::class, StatsService::class);
+        $this->app->bind(AdminOverviewServiceInterface::class, AdminOverviewService::class);
     }
 
     /**
