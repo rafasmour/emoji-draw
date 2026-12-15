@@ -5,10 +5,12 @@ namespace App\Http\Service;
 use App\Contracts\RoomServiceInterface;
 use App\Contracts\UserServiceInterface;
 use App\DataObjects\RoomUser;
-use App\Events\PlayerRenamed;
+use App\Events\PlayerUpdated;
 use App\Models\Room;
 use App\Models\User;
 use App\Support\RoomLock;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 
 class UserService implements UserServiceInterface
 {
@@ -41,13 +43,47 @@ class UserService implements UserServiceInterface
         $user->fill($attributes)->save();
 
         if ($user->wasChanged('name')) {
-            $this->renameSeat($user);
+            $this->refreshSeat($user);
         }
 
         return $user;
     }
 
-    private function renameSeat(User $user): void
+    public function updateAvatar(User $user, UploadedFile $file): User
+    {
+        $previous = $user->avatar;
+
+        $user->avatar = $file->store('avatars', 'public');
+        $user->save();
+
+        if ($previous) {
+            Storage::disk('public')->delete($previous);
+        }
+
+        $this->refreshSeat($user);
+
+        return $user;
+    }
+
+    public function removeAvatar(User $user): User
+    {
+        if (! $user->avatar) {
+            return $user;
+        }
+
+        Storage::disk('public')->delete($user->avatar);
+        $user->avatar = null;
+        $user->save();
+
+        $this->refreshSeat($user);
+
+        return $user;
+    }
+
+    /**
+     * Copy the user's current name and picture onto their seat in their room.
+     */
+    private function refreshSeat(User $user): void
     {
         $room = $this->findCurrentRoom($user);
 
@@ -57,11 +93,11 @@ class UserService implements UserServiceInterface
 
         RoomLock::run($room, function () use ($user, $room) {
             $room->users = $room->users->map(fn (RoomUser $seat) => $seat->id === $user->id
-                ? $seat->with(name: $user->name)
+                ? $seat->with(name: $user->name, avatar: $user->avatar_url)
                 : $seat);
             $room->save();
 
-            broadcast(new PlayerRenamed($user, $room));
+            broadcast(new PlayerUpdated($user, $room));
         });
     }
 }

@@ -29,6 +29,7 @@ readonly class RoomUser
         public int $turns_guessed = 0,
         public int $turns_unguessed = 0,
         public int $first_guess_seconds = 0,
+        public ?string $avatar = null,
     ) {}
 
     /**

@@ -12,6 +12,7 @@ export function UserInfo({
         <>
             <EmojiAvatar
                 id={String(user.id)}
+                src={user.avatar_url}
                 className="size-8 border text-base"
             />
             <div className="grid flex-1 text-left text-sm leading-tight">

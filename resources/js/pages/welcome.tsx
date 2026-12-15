@@ -105,6 +105,7 @@ export default function Welcome() {
                                 <span className="flex items-center gap-2 rounded-full bg-card py-1 pr-3 pl-1 surface-sm">
                                     <EmojiAvatar
                                         id={String(user.id)}
+                                        src={user.avatar_url}
                                         className="size-7 border text-sm"
                                     />
                                     <span className="max-w-28 truncate">
@@ -154,6 +155,7 @@ export default function Welcome() {
                                 <p className="mt-5 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
                                     <EmojiAvatar
                                         id={String(user.id)}
+                                        src={user.avatar_url}
                                         className="size-6 border text-xs"
                                     />
                                     <span>

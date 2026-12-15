@@ -6,7 +6,7 @@ import { toast } from 'react-toastify';
 const SCORE_FLASH_MS = 1800;
 
 /**
- * Live player list for a room: joins, leaves, kicks, renames, score updates and
+ * Live player list for a room: joins, leaves, kicks, score updates and
  * per-round "guessed" flags. `flashes` holds the points a player just earned.
  */
 export function useRoomUsers(
@@ -50,10 +50,12 @@ export function useRoomUsers(
         }
         setUsers((prev) => prev.filter((user) => user.id !== e.user_id));
     });
-    useSocket(`room.${roomId}`, 'PlayerRenamed', (e) => {
+    useSocket(`room.${roomId}`, 'PlayerUpdated', (e) => {
         setUsers((prev) =>
             prev.map((user) =>
-                user.id === e.user_id ? { ...user, name: e.name } : user,
+                user.id === e.user_id
+                    ? { ...user, name: e.name, avatar: e.avatar }
+                    : user,
             ),
         );
     });

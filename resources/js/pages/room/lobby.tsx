@@ -192,6 +192,7 @@ export default function Lobby() {
                                                 <EmojiAvatar
                                                     id={user.id}
                                                     name={user.name}
+                                                    src={user.avatar}
                                                     className="size-16 text-3xl"
                                                 />
                                                 <div className="w-full truncate font-semibold">
