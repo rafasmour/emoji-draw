@@ -17,7 +17,10 @@ return new class extends Migration
             $table->id();
             $table->string('value');
             $table->enum('difficulty', ['easy', 'medium', 'hard']);
-            $table->enum('category', ['math', 'science', 'history']);
+            $table->enum('category', [
+                'animals', 'food', 'objects', 'nature', 'activities', 'places',
+                'people', 'sports', 'entertainment', 'idioms', 'fantasy', 'misc',
+            ]);
             $table->enum('language', ['GR', 'EN']);
             $table->timestamps();
             $table->index(['id'], 'id_index');
