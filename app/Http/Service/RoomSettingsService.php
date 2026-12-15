@@ -8,6 +8,7 @@ use App\Http\Contracts\ChatServiceInterface;
 use App\Http\Contracts\RoomSettingsServiceInterface;
 use App\Models\Room;
 use App\Models\User;
+use App\Support\RoomLock;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
 class RoomSettingsService implements RoomSettingsServiceInterface
@@ -18,47 +19,48 @@ class RoomSettingsService implements RoomSettingsServiceInterface
 
     public function update(User $user, Room $room, array $settings): RoomSettings
     {
-        if ($user->getKey() !== $room->owner) {
-            throw new HttpException(403, 'Unauthorized.');
-        }
+        return RoomLock::run($room, function () use ($user, $room, $settings) {
+            if ($user->getKey() !== $room->owner) {
+                throw new HttpException(403, 'Unauthorized.');
+            }
 
-        if ($room->status->started) {
-            throw new HttpException(422, "Settings can't be changed during a game.");
-        }
+            if ($room->status->started) {
+                throw new HttpException(422, "Settings can't be changed during a game.");
+            }
 
-        $playerCount = count($room->users);
+            $playerCount = count($room->users);
 
-        if (isset($settings['cap']) && $settings['cap'] < $playerCount) {
-            throw new HttpException(422, "The player cap can't be lower than the {$playerCount} players already in the room.");
-        }
+            if (isset($settings['cap']) && $settings['cap'] < $playerCount) {
+                throw new HttpException(422, "The player cap can't be lower than the {$playerCount} players already in the room.");
+            }
 
-        $currentSettings = $room->settings;
-        $newSettings = new RoomSettings(...[
-            ...(array) $currentSettings,
-            ...$settings,
-        ]);
-        $changes = $this->describeChanges($currentSettings, $newSettings);
+            $currentSettings = $room->settings;
+            $newSettings = new RoomSettings(...[
+                ...(array) $currentSettings,
+                ...$settings,
+            ]);
+            $changes = $this->describeChanges($currentSettings, $newSettings);
 
-        if ($changes === []) {
-            return $currentSettings;
-        }
+            if ($changes === []) {
+                return $currentSettings;
+            }
 
-        $message = [
-            'user_id' => $user->id,
-            'user' => $user->name,
-            'message' => 'Changed the settings: '.implode(', ', $changes),
-        ];
-        $room->settings = $newSettings;
-        $roomChat = $room->chat ?? [];
-        $roomChat[] = $message;
-        $room->chat = $roomChat;
-        $room->save();
-        $room->refresh();
+            $message = [
+                'user_id' => $user->id,
+                'user' => $user->name,
+                'message' => 'Changed the settings: '.implode(', ', $changes),
+            ];
+            $room->settings = $newSettings;
+            $roomChat = $room->chat ?? [];
+            $roomChat[] = $message;
+            $room->chat = $roomChat;
+            $room->save();
 
-        broadcast(new RoomSettingsUpdated($room));
-        $this->chatService->broadcastMessage($room, $message);
+            broadcast(new RoomSettingsUpdated($room));
+            $this->chatService->broadcastMessage($room, $message);
 
-        return $room->settings;
+            return $room->settings;
+        });
     }
 
     /**

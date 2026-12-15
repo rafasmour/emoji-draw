@@ -6,6 +6,7 @@ use App\DataObjects\RoomSettings;
 use App\DataObjects\RoomStatus;
 use App\Events\ChatMessage;
 use App\Events\RoomSettingsUpdated;
+use App\Http\Contracts\RoomEntranceServiceInterface;
 use App\Http\Contracts\RoomSettingsServiceInterface;
 use App\Http\Requests\Room\UpdateRoomSettingsRequest;
 use App\Models\Room;
@@ -214,6 +215,23 @@ class RoomSettingsTest extends TestCase
 
         $this->assertSame(3, $settings->cap);
         $this->assertSame(3, $this->reloadRoom()->settings->cap);
+    }
+
+    public function test_settings_update_from_a_stale_model_keeps_a_concurrent_join(): void
+    {
+        Event::fake([RoomSettingsUpdated::class, ChatMessage::class]);
+        $owner = User::factory()->create();
+        $ben = User::factory()->create();
+        $room = $this->makeRoom($owner);
+        $staleForOwner = Room::query()->findOrFail($room->id);
+
+        app(RoomEntranceServiceInterface::class)->join($ben, Room::query()->findOrFail($room->id));
+        app(RoomSettingsServiceInterface::class)->update($owner, $staleForOwner, ['rounds' => 5]);
+
+        $room = $this->reloadRoom();
+        $this->assertSame(5, $room->settings->rounds);
+        $this->assertTrue($room->users->contains('id', $ben->id));
+        $this->assertCount(2, $room->chat);
     }
 
     public function test_settings_update_persists_a_chat_message_and_broadcasts_the_new_settings(): void
