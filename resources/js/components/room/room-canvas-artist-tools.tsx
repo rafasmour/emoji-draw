@@ -1,8 +1,7 @@
+import { EmojiPicker } from '@/components/emoji/emoji-picker';
 import { Button } from '@/components/ui/button';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { cn } from '@/lib/utils';
-import data from '@emoji-mart/data';
-import EmojiPicker from '@emoji-mart/react';
 import { useEffect, useRef, useState } from 'react';
 
 interface RoomCanvasArtistToolsProps {
@@ -108,13 +107,10 @@ export function RoomCanvasArtistTools({
                     }}
                 />
                 {!isMobile && isEmojiPickerOpen ? (
-                    <div className="absolute top-full left-0 z-[80] mt-3 w-[min(22rem,calc(100vw-2rem))] overflow-hidden rounded-2xl bg-background p-1 surface">
+                    <div className="absolute top-full left-0 z-[80] mt-3 w-[min(22rem,calc(100vw-2rem))] animate-pop-in overflow-hidden rounded-2xl bg-card surface [--tilt:0deg]">
                         <EmojiPicker
-                            data={data}
-                            type="native"
-                            width="100%"
-                            onEmojiSelect={(selected: { native: string }) => {
-                                chooseEmoji(selected.native);
+                            onSelect={(selected) => {
+                                chooseEmoji(selected);
                                 setIsEmojiPickerOpen(false);
                             }}
                         />
