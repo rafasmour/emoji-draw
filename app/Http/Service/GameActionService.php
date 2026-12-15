@@ -4,6 +4,7 @@ namespace App\Http\Service;
 
 use App\DataObjects\RoomUser;
 use App\Events\CanvasStroke;
+use App\Events\CloseGuess;
 use App\Events\CorrectGuess;
 use App\Http\Contracts\ChatServiceInterface;
 use App\Http\Contracts\GameActionServiceInterface;
@@ -27,6 +28,9 @@ class GameActionService implements GameActionServiceInterface
 
     /** ...down to this share of them. */
     private const MIN_ORDER_FACTOR = 0.5;
+
+    /** Terms at least this long treat a one-letter typo as a near miss. */
+    private const NEAR_MISS_MIN_LENGTH = 4;
 
     public function __construct(
         private ChatServiceInterface $chatService,
@@ -65,7 +69,10 @@ class GameActionService implements GameActionServiceInterface
         }
 
         $term = $this->normalizeGuess($room->status->term);
-        $correct = $term !== '' && $this->normalizeGuess($guess) === $term;
+        $normalizedGuess = $this->normalizeGuess($guess);
+        $correct = $term !== '' && $normalizedGuess === $term;
+        // A wrong guess this close would give the answer away in chat; only the guesser hears about it.
+        $close = ! $correct && $this->isCloseGuess($normalizedGuess, $term);
         $guesserScore = 0;
         $artistScore = 0;
         $isFirstGuess = false;
@@ -113,6 +120,8 @@ class GameActionService implements GameActionServiceInterface
             $chat[] = $message;
             $room->chat = $chat;
             $this->chatService->broadcastMessage($room, $message);
+        } elseif ($close) {
+            $room->users = $room->users->map(fn (RoomUser $roomUser) => $roomUser->id === $user->id ? $userStats : $roomUser);
         } else {
             $room->users = $room->users->map(fn (RoomUser $roomUser) => $roomUser->id === $user->id ? $userStats : $roomUser);
             $message = [
@@ -131,6 +140,10 @@ class GameActionService implements GameActionServiceInterface
         if ($correct) {
             broadcast(new CorrectGuess($user, $room, $guesserScore, $artistScore, $isFirstGuess));
             $this->gameService->endTurnIfOver($room);
+        }
+
+        if ($close) {
+            broadcast(new CloseGuess($room, $user->id, $guess));
         }
     }
 
@@ -158,8 +171,31 @@ class GameActionService implements GameActionServiceInterface
         }
     }
 
+    /**
+     * Case, accents and punctuation don't matter: "Níght-Owl!" and "night owl" are the same guess.
+     */
     private function normalizeGuess(string $value): string
     {
-        return Str::of($value)->squish()->lower()->value();
+        return Str::of($value)
+            ->ascii()
+            ->lower()
+            ->replaceMatches("/['`]/", '')
+            ->replaceMatches('/[^a-z0-9]+/', ' ')
+            ->squish()
+            ->value();
+    }
+
+    /** One letter off a longer term, or a guess that has the whole answer in it. */
+    private function isCloseGuess(string $guess, string $term): bool
+    {
+        if ($term === '' || $guess === '') {
+            return false;
+        }
+
+        if (str_contains(" {$guess} ", " {$term} ")) {
+            return true;
+        }
+
+        return strlen($term) >= self::NEAR_MISS_MIN_LENGTH && levenshtein($guess, $term) <= 1;
     }
 }

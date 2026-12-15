@@ -32,6 +32,10 @@ export interface EventPayloads {
     ClearChat: {
         event: 'ClearChat';
     };
+    CloseGuess: {
+        event: 'CloseGuess';
+        guess: string;
+    };
     CorrectGuess: {
         event: 'CorrectGuess';
         user_id: string;

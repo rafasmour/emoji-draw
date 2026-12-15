@@ -25,7 +25,7 @@ class ChatController extends Controller
         ]);
 
         if ($room->status->started) {
-            return redirect()->route('room.guess', $room);
+            return response()->json(['message' => 'Chat is closed during a game. Send a guess instead.'], 409);
         }
 
         $this->chatService->sendMessage($request->user(), $room, $validated['message']);

@@ -33,7 +33,10 @@ class GameViewController extends Controller
         $startsIn = max(0, $now->diffInSeconds($startsAt));
         // Mirror HintHandler's schedule, which counts from the end of the get-ready intro.
         $secondsElapsed = min($timeLimit, max(0, $startsAt->diffInSeconds($now)));
-        $hintsRevealed = (int) floor($secondsElapsed / HintHandler::HINT_INTERVAL_SECONDS);
+        $hintsRevealed = min(
+            $this->maxHintReveals($status->term),
+            (int) floor($secondsElapsed / HintHandler::HINT_INTERVAL_SECONDS),
+        );
 
         return Inertia::render('room/game', [
             'is_artist' => $isArtist,

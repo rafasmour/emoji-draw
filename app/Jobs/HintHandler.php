@@ -33,13 +33,17 @@ class HintHandler implements ShouldQueue
 
         $term = $this->room->status->term;
         $nextRevealed = $this->hintsRevealed + 1;
-        $hint = $this->buildHint($term, $nextRevealed);
+        $maxReveals = $this->maxHintReveals($term);
 
-        broadcast(new RevealHint($this->room, $hint));
+        if ($nextRevealed > $maxReveals) {
+            $this->delete();
 
-        $letterCount = mb_strlen(str_replace(' ', '', $term));
+            return;
+        }
 
-        if ($nextRevealed < $letterCount) {
+        broadcast(new RevealHint($this->room, $this->buildHint($term, $nextRevealed)));
+
+        if ($nextRevealed < $maxReveals) {
             HintHandler::dispatch($this->room, $this->forTurn, $nextRevealed)
                 ->delay(now()->addSeconds(self::HINT_INTERVAL_SECONDS));
         }
