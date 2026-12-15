@@ -51,7 +51,7 @@ Laravel 12 (PHP 8.4), Laravel Reverb + Laravel Echo, Inertia 2 + React 19 + Type
 - **web**: nginx in front of **php-fpm** (the Laravel app)
 - **reverb**: WebSocket server. Traefik routes `/app` on the same host to it, so the browser connects to `wss://emoji-draw.<domain>/app`. Laravel publishes to it over the internal network.
 - **queue**: queue worker that runs round timers and hint reveals as delayed jobs
-- **scheduler**: runs `rooms:prune-disconnected` every minute to remove players whose heartbeat has expired
+- **scheduler**: runs `rooms:prune-disconnected` every 15 seconds to remove players whose heartbeat has expired
 - **mongodb**: stores users, rooms, terms, sessions, cache and the job queue
 
 ## Local development
