@@ -117,6 +117,29 @@ class GuestAccountTest extends TestCase
         $this->assertTrue($guest->fresh()->is_guest);
     }
 
+    public function test_register_page_prefills_a_guest_nickname(): void
+    {
+        $guest = $this->makeGuest();
+        $guest->update(['name' => 'Ana the Artist']);
+
+        $this->actingAs($guest)
+            ->get(route('register'))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('auth/register')
+                ->where('defaultName', 'Ana the Artist'));
+    }
+
+    public function test_register_page_does_not_prefill_a_generated_guest_name(): void
+    {
+        $this->actingAs($this->makeGuest())
+            ->get(route('register'))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('auth/register')
+                ->where('defaultName', null));
+    }
+
     public function test_guest_can_open_the_profile_page(): void
     {
         $guest = $this->makeGuest();

@@ -17,6 +17,9 @@ use Inertia\Response;
 
 class RegisteredUserController extends Controller
 {
+    /** The name EnsureAuthenticated gives new guests; not worth prefilling. */
+    private const GENERATED_GUEST_NAME = '/^Guest_[A-Z0-9]{6}$/';
+
     public function __construct(
         private UserServiceInterface $userService,
     ) {}
@@ -51,10 +54,17 @@ class RegisteredUserController extends Controller
     }
 
     /**
-     * Show the registration page.
+     * Show the registration page. A guest who picked a nickname gets it prefilled as their name.
      */
-    public function create(): Response
+    public function create(Request $request): Response
     {
-        return Inertia::render('auth/register');
+        $user = $request->user();
+        $nickname = $user?->is_guest && ! preg_match(self::GENERATED_GUEST_NAME, $user->name)
+            ? $user->name
+            : null;
+
+        return Inertia::render('auth/register', [
+            'defaultName' => $nickname,
+        ]);
     }
 }

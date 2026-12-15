@@ -10,7 +10,12 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import AuthLayout from '@/layouts/auth-layout';
 
-export default function Register() {
+export default function Register({
+    defaultName,
+}: {
+    /** The guest's chosen nickname, if any. */
+    defaultName?: string | null;
+}) {
     return (
         <AuthLayout
             emoji="✍️"
@@ -38,6 +43,7 @@ export default function Register() {
                                     tabIndex={1}
                                     autoComplete="name"
                                     name="name"
+                                    defaultValue={defaultName ?? undefined}
                                     placeholder="Full name"
                                 />
                                 <InputError
