@@ -11,6 +11,7 @@ use App\Http\Contracts\GameActionServiceInterface;
 use App\Http\Contracts\GameServiceInterface;
 use App\Models\Room;
 use App\Models\User;
+use App\Support\RoomLock;
 use Carbon\Carbon;
 use Illuminate\Support\Str;
 use Symfony\Component\HttpKernel\Exception\HttpException;
@@ -39,6 +40,20 @@ class GameActionService implements GameActionServiceInterface
 
     public function handleStroke(User $user, Room $room, array $data): void
     {
+        RoomLock::run($room, fn () => $this->addStroke($user, $room, $data));
+    }
+
+    public function handleGuess(User $user, Room $room, string $guess): void
+    {
+        $correct = RoomLock::run($room, fn () => $this->recordGuess($user, $room, $guess));
+
+        if ($correct) {
+            $this->gameService->endTurnIfOver($room);
+        }
+    }
+
+    private function addStroke(User $user, Room $room, array $data): void
+    {
         if ($room->artist !== $user->id) {
             throw new HttpException(403, 'Not artist.');
         }
@@ -49,12 +64,14 @@ class GameActionService implements GameActionServiceInterface
         $canvas[] = $data;
         $room->canvas = $canvas;
         $room->save();
-        $room->refresh();
 
         broadcast(new CanvasStroke($room, $data))->toOthers();
     }
 
-    public function handleGuess(User $user, Room $room, string $guess): void
+    /**
+     * @return bool whether the guess was correct
+     */
+    private function recordGuess(User $user, Room $room, string $guess): bool
     {
         if ($user->getKey() === $room->artist) {
             throw new HttpException(403, "Artist can't guess.");
@@ -139,12 +156,13 @@ class GameActionService implements GameActionServiceInterface
 
         if ($correct) {
             broadcast(new CorrectGuess($user, $room, $guesserScore, $artistScore, $isFirstGuess));
-            $this->gameService->endTurnIfOver($room);
         }
 
         if ($close) {
             broadcast(new CloseGuess($room, $user->id, $guess));
         }
+
+        return $correct;
     }
 
     /**

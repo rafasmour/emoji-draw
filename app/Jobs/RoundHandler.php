@@ -4,6 +4,7 @@ namespace App\Jobs;
 
 use App\Http\Contracts\GameServiceInterface;
 use App\Models\Room;
+use App\Support\RoomLock;
 use Carbon\Carbon;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
@@ -21,7 +22,12 @@ class RoundHandler implements ShouldQueue
 
     public function handle(GameServiceInterface $gameService): void
     {
-        $this->room->refresh();
+        // Check and advance under the room lock, so two handlers for one turn can't both advance it.
+        RoomLock::run($this->room, fn () => $this->endTurn($gameService));
+    }
+
+    private function endTurn(GameServiceInterface $gameService): void
+    {
         $status = $this->room->status;
         $roomSettings = $this->room->settings;
 

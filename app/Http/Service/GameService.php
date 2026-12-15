@@ -17,6 +17,7 @@ use App\Jobs\RoundHandler;
 use App\Models\Room;
 use App\Models\User;
 use App\RandomTerm;
+use App\Support\RoomLock;
 use Carbon\Carbon;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
@@ -29,6 +30,26 @@ class GameService implements GameServiceInterface
     ) {}
 
     public function start(User $user, Room $room): void
+    {
+        RoomLock::run($room, fn () => $this->startGame($user, $room));
+    }
+
+    public function stop(User $user, Room $room, bool $systemStop = false): void
+    {
+        RoomLock::run($room, fn () => $this->stopGame($user, $room, $systemStop));
+    }
+
+    public function finish(Room $room): void
+    {
+        RoomLock::run($room, fn () => $this->finishGame($room));
+    }
+
+    public function changeRound(Room $room): void
+    {
+        RoomLock::run($room, fn () => $this->nextTurn($room));
+    }
+
+    private function startGame(User $user, Room $room): void
     {
         if (count($room->users) < 2) {
             throw new HttpException(403, 'Not enough users.');
@@ -86,7 +107,7 @@ class GameService implements GameServiceInterface
         $this->dispatchFirstHint($room);
     }
 
-    public function stop(User $user, Room $room, bool $systemStop = false): void
+    private function stopGame(User $user, Room $room, bool $systemStop): void
     {
         if (! $systemStop && $user->id !== $room->owner) {
             throw new HttpException(403, 'Unauthorized.');
@@ -120,7 +141,7 @@ class GameService implements GameServiceInterface
         $this->chatService->broadcastMessage($room, $message);
     }
 
-    public function finish(Room $room): void
+    private function finishGame(Room $room): void
     {
         $lastTerm = $room->status->term;
         $room->users = $room->users->map(function (RoomUser $userStats) {
@@ -163,7 +184,7 @@ class GameService implements GameServiceInterface
         $this->chatService->broadcastMessage($room, $message);
     }
 
-    public function changeRound(Room $room): void
+    private function nextTurn(Room $room): void
     {
         $roomSettings = $room->settings;
         $status = $room->status;

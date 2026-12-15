@@ -7,6 +7,7 @@ use App\Http\Contracts\ChatServiceInterface;
 use App\Http\Contracts\RoomOwnerServiceInterface;
 use App\Models\Room;
 use App\Models\User;
+use App\Support\RoomLock;
 use App\UserInRoom;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
@@ -19,6 +20,16 @@ class RoomOwnerService implements RoomOwnerServiceInterface
     ) {}
 
     public function changeOwner(User $requester, Room $room, string $newOwnerId): void
+    {
+        RoomLock::run($room, fn () => $this->setOwner($requester, $room, $newOwnerId));
+    }
+
+    public function assignRandomOwner(Room $room): void
+    {
+        RoomLock::run($room, fn () => $this->setRandomOwner($room));
+    }
+
+    private function setOwner(User $requester, Room $room, string $newOwnerId): void
     {
         if ($requester->getKey() !== $room->owner) {
             throw new HttpException(403, 'Unauthorized.');
@@ -46,7 +57,7 @@ class RoomOwnerService implements RoomOwnerServiceInterface
         $this->chatService->broadcastMessage($room, $message);
     }
 
-    public function assignRandomOwner(Room $room): void
+    private function setRandomOwner(Room $room): void
     {
         $userIds = $room->users->pluck('id');
         $randomIndex = fake()->numberBetween(0, $userIds->count() - 1);
