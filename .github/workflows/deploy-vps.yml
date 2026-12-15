@@ -33,6 +33,7 @@ jobs:
         env:
           DOMAIN: ${{ vars.DOMAIN }}
           APP_KEY: ${{ secrets.APP_KEY }}
+          ADMIN_KEY: ${{ secrets.ADMIN_KEY }}
           DB_PASSWORD: ${{ secrets.DB_PASSWORD }}
           DB_ROOT_PASSWORD: ${{ secrets.DB_ROOT_PASSWORD }}
           REVERB_APP_ID: ${{ secrets.REVERB_APP_ID }}
@@ -48,6 +49,7 @@ jobs:
           APP_KEY=${APP_KEY}
           APP_DEBUG=false
           APP_URL=https://emoji-draw.${DOMAIN}
+          ADMIN_KEY=${ADMIN_KEY}
           LOG_CHANNEL=stderr
           LOG_LEVEL=warning
           DB_CONNECTION=mongodb

@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Http\Exceptions\ThrottleRequestsException;
 use Illuminate\Http\Middleware\AddLinkHeadersForPreloadedAssets;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
@@ -33,6 +34,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'ensure.authenticated' => \App\Http\Middleware\EnsureAuthenticated::class,
             'ensure.not.guest' => \App\Http\Middleware\EnsureNotGuest::class,
             'guest' => \App\Http\Middleware\RedirectIfAuthenticated::class,
+            'ensure.admin' => \App\Http\Middleware\EnsureAdminKey::class,
         ]);
     })
     ->withBroadcasting(
@@ -40,6 +42,15 @@ return Application::configure(basePath: dirname(__DIR__))
         ['prefix' => 'api', 'middleware' => ['api', 'auth:sanctum']],
     )
     ->withExceptions(function (Exceptions $exceptions) {
+        // Show a throttled admin key attempt as a form error instead of a bare 429 page.
+        $exceptions->render(function (ThrottleRequestsException $exception, Request $request) {
+            if (! $request->routeIs('admin.login')) {
+                return null;
+            }
+
+            return back()->withErrors(['key' => 'Too many attempts. Wait a minute and try again.']);
+        });
+
         $exceptions->render(function (ModelNotFoundException $exception, Request $request) {
             if ($exception->getModel() !== Room::class) {
                 return null;
