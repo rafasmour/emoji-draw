@@ -295,6 +295,32 @@ class RoomSettingsTest extends TestCase
         $this->assertSame('hard', $settings->difficulty);
     }
 
+    public function test_non_owner_gets_a_json_error_from_the_endpoint(): void
+    {
+        Event::fake([RoomSettingsUpdated::class, ChatMessage::class]);
+        $owner = User::factory()->create();
+        $other = User::factory()->create();
+        $room = $this->makeRoom($owner, [$other]);
+
+        $this->actingAs($other)
+            ->patchJson(route('room.update.settings', $room), ['rounds' => 7])
+            ->assertForbidden()
+            ->assertJson(['message' => 'Unauthorized.']);
+
+        $this->assertSame(3, $this->reloadRoom()->settings->rounds);
+    }
+
+    public function test_invalid_settings_return_a_json_message_for_the_toast(): void
+    {
+        $owner = User::factory()->create();
+        $room = $this->makeRoom($owner);
+
+        $this->actingAs($owner)
+            ->patchJson(route('room.update.settings', $room), ['timeLimit' => 45])
+            ->assertUnprocessable()
+            ->assertJsonStructure(['message', 'errors' => ['timeLimit']]);
+    }
+
     public function test_room_settings_updated_event_carries_full_settings_on_room_channel(): void
     {
         $owner = User::factory()->create();

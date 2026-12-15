@@ -2,6 +2,7 @@ import { EmojiAvatar } from '@/components/emoji/emoji-avatar';
 import { Emoji, EmojiIcon } from '@/components/emoji/emoji-icon';
 import { toastIcon } from '@/components/emoji/toast-icon';
 import { RoomChat } from '@/components/room/room-chat';
+import { RoomSettingsPanel } from '@/components/room/room-settings-panel';
 import { SoundToggle } from '@/components/sound-toggle';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -50,7 +51,7 @@ export default function Lobby() {
     const [owner, setOwner] = useState<string>(defaultRoom.owner);
     const [starting, setStarting] = useState(false);
     const room = defaultRoom;
-    const settings = room.settings;
+    const [settings, setSettings] = useState(room.settings);
     const { users } = useRoomUsers(room.id, room.users, currentUserId);
     const isOwner = owner === currentUserId;
     const ownerName = users.find((user) => user.id === owner)?.name;
@@ -69,6 +70,9 @@ export default function Lobby() {
 
     useSocket(`room.${room.id}`, 'ChangeOwner', (e) =>
         setOwner(e.new_owner_id),
+    );
+    useSocket(`room.${room.id}`, 'RoomSettingsUpdated', (e) =>
+        setSettings(e.settings),
     );
     useSocket(`room.${room.id}`, 'StartGame', () => {
         router.visit(`/room/${room.id}/game`);
@@ -118,6 +122,11 @@ export default function Lobby() {
                                 </SettingChip>
                                 <SettingChip emoji="👥" tone="sun">
                                     Up to {settings.cap} players
+                                </SettingChip>
+                                <SettingChip emoji="🌶️" tone="cherry">
+                                    <span className="capitalize">
+                                        {settings.difficulty}
+                                    </span>
                                 </SettingChip>
                             </ul>
                         </div>
@@ -236,6 +245,15 @@ export default function Lobby() {
                                     )}
                                 </ul>
                             </section>
+
+                            {isOwner && (
+                                <RoomSettingsPanel
+                                    roomId={room.id}
+                                    settings={settings}
+                                    playerCount={users.length}
+                                    onSaved={setSettings}
+                                />
+                            )}
 
                             <section
                                 aria-label="Game controls"
