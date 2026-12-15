@@ -1,205 +1,466 @@
+import { CountdownRing } from '@/components/emoji/countdown-ring';
 import {
-    GUESS_BURST_DURATION_MS,
-    GuessBurst,
-} from '@/components/room/guess-burst';
+    EmojiBurstLayer,
+    useEmojiBursts,
+} from '@/components/emoji/emoji-burst';
+import { Emoji, EmojiIcon } from '@/components/emoji/emoji-icon';
+import { HintTiles } from '@/components/emoji/hint-tiles';
+import { toastIcon } from '@/components/emoji/toast-icon';
 import { RoomCanvas } from '@/components/room/room-canvas';
 import { RoomChat } from '@/components/room/room-chat';
+import { RoomChatMessageForm } from '@/components/room/room-chat-message-form';
 import { RoomUsers } from '@/components/room/room-users';
-import { RoundChangeOverlay } from '@/components/room/round-change-overlay';
+import {
+    RoundAnnouncement,
+    RoundOverlay,
+} from '@/components/room/round-overlay';
+import { Button } from '@/components/ui/button';
+import {
+    Dialog,
+    DialogClose,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogTitle,
+} from '@/components/ui/dialog';
 import { useSocket } from '@/connection/echo';
 import { useRoomConnectionLease } from '@/hooks/use-room-connection-lease';
 import { useRoomLeave } from '@/hooks/use-room-leave';
+import { useRoomUsers } from '@/hooks/use-room-users';
+import {
+    ARTIST_EMOJIS,
+    TONE_FILL,
+    hintWords,
+    roundTone,
+    termWords,
+} from '@/lib/emoji';
+import { cn } from '@/lib/utils';
+import { leaveRoom, sendGuess } from '@/requests/room/room';
 import { rooms } from '@/routes/room/';
 import { Room, SharedData } from '@/types';
-import { router, usePage } from '@inertiajs/react';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { Head, router, usePage } from '@inertiajs/react';
+import { CSSProperties, FormEvent, useCallback, useRef, useState } from 'react';
 import { ToastContainer, toast } from 'react-toastify';
+
+// RoundHandler plays rounds 0..settings.rounds inclusive, so one more than the setting.
+const totalRoundsFor = (room: Room) => room.settings.rounds + 1;
+// Treat the page load as the start of a round if it is this fresh.
+const FRESH_ROUND_SECONDS = 5;
+const POP_LIFETIME_MS = 2400;
+
+interface GuessPop {
+    id: number;
+    tone: 'me' | 'artist' | 'other';
+    title: string;
+    points?: number;
+    first?: boolean;
+}
 
 export default function Game() {
     const props = usePage<SharedData & { room: Room; is_artist: boolean }>()
         .props;
-    const defaultRoom: Room = props.room as Room;
-    const currentUser = props.auth.user!;
-    const currentUserId = String(currentUser.id);
-    const [room] = useState<Room>(defaultRoom);
+    const room = props.room;
+    const currentUserId = String(props.auth.user!.id);
+    const totalRounds = totalRoundsFor(room);
+
     const [owner, setOwner] = useState<string>(room.owner);
     const [artist, setArtist] = useState<string>(room.artist);
-    const [isArtist, setIsArtist] = useState<boolean>(props.is_artist);
+    const [round, setRound] = useState<number>(room.status.round);
+    const [endsAt, setEndsAt] = useState<number>(
+        () => Date.now() + Number(room.status.time) * 1000,
+    );
+    const [term, setTerm] = useState<string>(room.status.term ?? '');
+    const [hint, setHint] = useState<string>(room.status.hint ?? '');
+    // The phrase as typed by this player once they guess it, so their tiles fill in.
+    const [solvedTerm, setSolvedTerm] = useState<string>('');
+    const [guessMessage, setGuessMessage] = useState<string>('');
+    const [shakeKey, setShakeKey] = useState<number>(0);
+    const [pops, setPops] = useState<GuessPop[]>([]);
+    const [confirmLeave, setConfirmLeave] = useState<boolean>(false);
+    const [announcement, setAnnouncement] = useState<RoundAnnouncement | null>(
+        () => {
+            if (
+                Number(room.status.time) <
+                room.settings.timeLimit - FRESH_ROUND_SECONDS
+            )
+                return null;
+            const artistUser = room.users.find(
+                (user) => user.id === room.artist,
+            );
+            return {
+                kind: 'round',
+                round: room.status.round + 1,
+                totalRounds,
+                artist: artistUser
+                    ? { id: artistUser.id, name: artistUser.name }
+                    : null,
+                isArtist: room.artist === currentUserId,
+            };
+        },
+    );
+
     const currentRound = useRef<number>(room.status.round);
     const assignedTerm = useRef<{ round: number; term: string } | null>(
         room.status.term === null
             ? null
             : { round: room.status.round, term: room.status.term },
     );
+    const gameOver = useRef<boolean>(false);
+    const lastGuess = useRef<string>('');
+    const nextPopId = useRef<number>(0);
+    const boardRef = useRef<HTMLDivElement>(null);
+
+    const isArtist = artist === currentUserId;
+    const { users, flashes } = useRoomUsers(room.id, room.users, currentUserId);
+    const { bursts, fireAt } = useEmojiBursts();
+    const nameOf = (id: string) => users.find((user) => user.id === id)?.name;
+    const iGuessed =
+        users.find((user) => user.id === currentUserId)?.guessed ?? false;
+    const lockedMessage = isArtist
+        ? "🎨 You're drawing this round"
+        : iGuessed
+          ? '✅ You got it! Next round soon'
+          : null;
+
     useRoomLeave(room.id);
     useRoomConnectionLease(
         room.id,
         props.roomConnection.heartbeatIntervalSeconds,
     );
 
-    useEffect(() => {
-        setIsArtist(() => artist === currentUserId);
-    }, [artist, currentUserId]);
+    const pushPop = (pop: Omit<GuessPop, 'id'>) => {
+        const id = ++nextPopId.current;
+        setPops((prev) => [...prev, { ...pop, id }]);
+        setTimeout(
+            () => setPops((prev) => prev.filter((item) => item.id !== id)),
+            POP_LIFETIME_MS,
+        );
+    };
 
-    const [term, setTerm] = useState<string>(room.status.term ?? '');
-    const [hint, setHint] = useState<string>('');
-    const [roundChange, setRoundChange] = useState<{
-        round: number;
-        previousTerm: string;
-        artistId: string;
-    } | null>(null);
-    const [burst, setBurst] = useState<{ points: number; key: number } | null>(
-        null,
-    );
-    const dismissRoundChange = useCallback(() => setRoundChange(null), []);
-    const { listen: listenChangeOwner } = useSocket(
-        `room.${room.id}`,
-        'ChangeOwner',
-        (e) => setOwner(e.new_owner_id),
-    );
-    const { listen: listenStartRound } = useSocket(
-        `room.${room.id}`,
-        'StartRound',
-        (e) => {
-            currentRound.current = e.round;
-            setTerm(
-                assignedTerm.current?.round === e.round
-                    ? assignedTerm.current.term
-                    : '',
-            );
-            setArtist(e.artist_id);
-            setHint(e.initial_hint);
-            if (e.previous_term) {
-                setRoundChange({
-                    round: e.round,
-                    previousTerm: e.previous_term,
-                    artistId: e.artist_id,
-                });
-            }
-        },
-    );
-    const { listen: listenCorrectGuess } = useSocket(
-        `room.${room.id}`,
-        'CorrectGuess',
-        (e) => {
-            if (e.user_id !== currentUserId) return;
+    const dismissAnnouncement = useCallback(() => {
+        setAnnouncement(null);
+        if (gameOver.current) router.visit(`/room/${room.id}/results`);
+    }, [room.id]);
 
-            setBurst({ points: e.guesser_score, key: Date.now() });
-        },
+    useSocket(`room.${room.id}`, 'ChangeOwner', (e) =>
+        setOwner(e.new_owner_id),
     );
-    const { listen: listenArtistTermAssigned } = useSocket(
+    useSocket(`room.${room.id}`, 'StartRound', (e) => {
+        currentRound.current = e.round;
+        setRound(e.round);
+        setEndsAt(Date.now() + Number(e.time) * 1000);
+        setTerm(
+            assignedTerm.current?.round === e.round
+                ? assignedTerm.current.term
+                : '',
+        );
+        setArtist(e.artist_id);
+        setHint(e.initial_hint);
+        setSolvedTerm('');
+        setPops([]);
+        const artistName = nameOf(e.artist_id);
+        setAnnouncement({
+            kind: 'round',
+            round: e.round + 1,
+            totalRounds,
+            artist: artistName ? { id: e.artist_id, name: artistName } : null,
+            isArtist: e.artist_id === currentUserId,
+            previousTerm: e.previous_term,
+        });
+    });
+    useSocket(
         `room.${room.id}.user.${currentUserId}`,
         'ArtistTermAssigned',
         (e) => {
-            if (e.round < currentRound.current) {
-                return;
-            }
-
+            if (e.round < currentRound.current) return;
             assignedTerm.current = { round: e.round, term: e.term };
             setTerm(e.term);
         },
     );
-    const { listen: listenRevealHint } = useSocket(
-        `room.${room.id}`,
-        'RevealHint',
-        (e) => {
-            if (!isArtist) setHint(e.hint);
-        },
+    useSocket(`room.${room.id}`, 'RevealHint', (e) => {
+        if (!isArtist) setHint(e.hint);
+    });
+    // Wrong guesses come back as plain chat messages; correct ones as 'Guessed Correctly!'.
+    useSocket(`room.${room.id}`, 'ChatMessage', (e) => {
+        if (
+            e.message.user_id === currentUserId &&
+            e.message.message !== 'Guessed Correctly!' &&
+            !isArtist
+        ) {
+            setShakeKey((key) => key + 1);
+        }
+    });
+    useSocket(`room.${room.id}`, 'CorrectGuess', (e) => {
+        const guesser = nameOf(e.user_id) ?? 'Someone';
+        if (e.user_id === currentUserId) {
+            setSolvedTerm(lastGuess.current.toLowerCase());
+            fireAt(boardRef.current, { count: 30, spread: 280 });
+            pushPop({
+                tone: 'me',
+                title: 'You got it!',
+                points: e.guesser_score,
+                first: e.is_first_guess,
+            });
+        } else if (isArtist) {
+            fireAt(boardRef.current, {
+                emojis: ARTIST_EMOJIS,
+                count: 14,
+                spread: 180,
+            });
+            pushPop({
+                tone: 'artist',
+                title: `${guesser} got it!`,
+                points: e.artist_score,
+            });
+        } else {
+            pushPop({
+                tone: 'other',
+                title: `${guesser} got it!`,
+                first: e.is_first_guess,
+            });
+        }
+    });
+    useSocket(`room.${room.id}`, 'GameOver', (e) => {
+        gameOver.current = true;
+        setAnnouncement({ kind: 'game-over', previousTerm: e.last_term });
+    });
+    useSocket(`room.${room.id}`, 'StopGame', () =>
+        router.visit(`/room/${room.id}`),
     );
-    const { listen: listenGameOver } = useSocket(
-        `room.${room.id}`,
-        'GameOver',
-        () => router.visit(`/room/${room.id}/results`),
-    );
-    const { listen: listenStopGame } = useSocket(
-        `room.${room.id}`,
-        'StopGame',
-        () => router.visit(`/room/${room.id}`),
-    );
-    const { listen: listenRoomDestroyed } = useSocket(
-        `room.${room.id}`,
-        'RoomDestroyed',
-        () => {
-            toast.error('Room was destroyed.');
-            setTimeout(() => {
-                window.location.href = rooms().url;
-            }, 1200);
-        },
-    );
+    useSocket(`room.${room.id}`, 'RoomDestroyed', () => {
+        toast.error('The room was deleted.');
+        setTimeout(() => {
+            window.location.href = rooms().url;
+        }, 1200);
+    });
 
-    useEffect(() => {
-        listenChangeOwner();
-        listenStartRound();
-        listenCorrectGuess();
-        listenArtistTermAssigned();
-        listenRevealHint();
-        listenGameOver();
-        listenStopGame();
-        listenRoomDestroyed();
-    }, [
-        listenChangeOwner,
-        listenArtistTermAssigned,
-        listenCorrectGuess,
-        listenGameOver,
-        listenRevealHint,
-        listenRoomDestroyed,
-        listenStartRound,
-        listenStopGame,
-    ]);
+    const submitGuess = (event: FormEvent<HTMLFormElement>) => {
+        event.preventDefault();
+        const trimmedGuess = guessMessage.trim();
+        if (trimmedGuess.length === 0) return;
+        lastGuess.current = trimmedGuess;
+        sendGuess(room.id, trimmedGuess);
+        setGuessMessage('');
+    };
 
-    useEffect(() => {
-        if (!burst) return;
-
-        const timer = setTimeout(() => setBurst(null), GUESS_BURST_DURATION_MS);
-        return () => clearTimeout(timer);
-    }, [burst]);
-
-    const users = room.users;
+    const words = isArtist
+        ? termWords(term)
+        : solvedTerm
+          ? termWords(solvedTerm)
+          : hintWords(hint);
+    const artistName = nameOf(artist);
+    const tone = roundTone(round + 1);
+    const myPop = pops.find((pop) => pop.tone === 'me');
+    const feedPops = pops.filter((pop) => pop.tone !== 'me');
 
     return (
         <>
-            <ToastContainer position="bottom-right" />
-            {burst && <GuessBurst key={burst.key} points={burst.points} />}
-            {roundChange && (
-                <RoundChangeOverlay
-                    round={roundChange.round}
-                    totalRounds={room.settings.rounds}
-                    previousTerm={roundChange.previousTerm}
-                    artistName={
-                        users.find((u) => u.id === roundChange.artistId)
-                            ?.name ?? 'The next artist'
-                    }
-                    isArtist={roundChange.artistId === currentUserId}
-                    onDismiss={dismissRoundChange}
-                />
-            )}
-            <main className="grid min-h-dvh gap-4 p-3 sm:gap-5 sm:p-5 xl:h-dvh xl:grid-cols-10 xl:grid-rows-5 xl:overflow-hidden xl:p-6">
-                <RoomCanvas
-                    roomId={room.id}
-                    term={term}
-                    hint={hint}
-                    defaultStrokes={room.canvas}
-                    isArtist={isArtist}
-                    timeLeft={room.status.time}
-                    roundDuration={room.settings.timeLimit}
-                    className="min-h-0 xl:col-span-7 xl:row-span-5"
-                />
-                <RoomUsers
-                    roomId={room.id}
-                    defaultUsers={users}
-                    owner={owner}
-                    artist={artist}
-                    currentUserId={currentUserId}
-                    className="min-h-0 xl:col-span-3 xl:row-span-2"
-                />
-                <RoomChat
-                    roomId={room.id}
-                    defaultChat={room.chat}
-                    guess
-                    showForm={false}
-                    className="min-h-80 xl:col-span-3 xl:row-span-3 xl:min-h-0"
-                />
+            <Head title={`Round ${round + 1} · ${room.name}`} />
+            <ToastContainer position="bottom-right" icon={toastIcon} />
+            <main
+                className="mx-auto flex min-h-dvh max-w-[1500px] flex-col gap-3 p-3 sm:gap-4 sm:p-4 xl:h-dvh xl:overflow-hidden"
+                style={{ '--round': `var(--${tone})` } as CSSProperties}
+            >
+                <header className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-2xl bg-card px-2 py-2 surface sm:flex-nowrap sm:px-3">
+                    <Button
+                        variant="outline"
+                        size="icon"
+                        aria-label="Leave game"
+                        onClick={() => setConfirmLeave(true)}
+                    >
+                        <Emoji>🚪</Emoji>
+                    </Button>
+                    <div className="flex min-w-0 shrink-0 items-center gap-2.5">
+                        <span
+                            key={round}
+                            className={cn(
+                                'inline-flex h-10 min-w-10 keycap animate-pop-in items-center justify-center rounded-xl px-2 font-display text-2xl',
+                                TONE_FILL[tone],
+                            )}
+                        >
+                            {round + 1}
+                        </span>
+                        <div className="min-w-0">
+                            <div className="max-w-40 truncate text-xs font-semibold text-muted-foreground">
+                                {room.name}
+                            </div>
+                            <div className="text-sm font-bold">
+                                Round {round + 1} of {totalRounds}
+                            </div>
+                        </div>
+                    </div>
+                    <div className="order-last flex w-full flex-col items-center gap-1 pb-1 sm:order-none sm:w-auto sm:flex-1 sm:pb-0">
+                        <div className="font-mono text-[0.65rem] font-semibold tracking-[0.2em] text-muted-foreground uppercase">
+                            {isArtist
+                                ? '🤫 Your phrase · only you can see it'
+                                : '🤔 Guess the phrase'}
+                        </div>
+                        {words.length > 0 ? (
+                            <HintTiles words={words} stagger={isArtist} />
+                        ) : (
+                            <div className="h-10 content-center text-sm font-semibold text-muted-foreground">
+                                ⏳ Next phrase coming up…
+                            </div>
+                        )}
+                    </div>
+                    <CountdownRing
+                        endsAt={endsAt}
+                        duration={room.settings.timeLimit}
+                        className="ml-auto sm:ml-0"
+                    />
+                </header>
+
+                <div className="grid min-h-0 flex-1 gap-3 sm:gap-4 xl:grid-cols-[minmax(0,1fr)_22rem]">
+                    <div className="flex min-h-0 flex-col gap-3 sm:gap-4">
+                        <RoomCanvas
+                            roomId={room.id}
+                            defaultStrokes={room.canvas}
+                            isArtist={isArtist}
+                            artistName={artistName}
+                            boardRef={boardRef}
+                            className="min-h-0 flex-1"
+                        >
+                            <div
+                                role="status"
+                                aria-live="polite"
+                                className="pointer-events-none absolute inset-0 z-10"
+                            >
+                                {myPop && (
+                                    <div className="flex h-full items-center justify-center p-4">
+                                        <div
+                                            key={myPop.id}
+                                            className="animate-slam rounded-3xl bg-clover px-7 py-5 text-center text-ink surface [--tilt:-3deg]"
+                                        >
+                                            <div className="font-display text-4xl leading-none sm:text-5xl">
+                                                {myPop.title}
+                                            </div>
+                                            <div className="mt-2 font-mono text-xl font-bold">
+                                                +{myPop.points}
+                                                {myPop.first && (
+                                                    <span className="ml-2 text-base">
+                                                        ⚡ first!
+                                                    </span>
+                                                )}
+                                            </div>
+                                        </div>
+                                    </div>
+                                )}
+                                <div className="absolute inset-x-0 top-3 flex flex-col items-center gap-2 px-3">
+                                    {feedPops.map((pop) => (
+                                        <div
+                                            key={pop.id}
+                                            className="flex animate-pop-in items-center gap-2 rounded-full bg-card px-4 py-1.5 text-sm font-bold surface-sm"
+                                        >
+                                            <span aria-hidden="true">
+                                                {pop.tone === 'artist'
+                                                    ? '🎨'
+                                                    : '🎉'}
+                                            </span>
+                                            <span>{pop.title}</span>
+                                            {pop.tone === 'artist' &&
+                                                pop.points !== undefined && (
+                                                    <span className="rounded-full bg-success px-1.5 font-mono text-xs text-success-foreground">
+                                                        +{pop.points} for you
+                                                    </span>
+                                                )}
+                                            {pop.first && (
+                                                <span aria-label="first correct guess">
+                                                    ⚡
+                                                </span>
+                                            )}
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+                        </RoomCanvas>
+
+                        <div className="xl:hidden">
+                            {lockedMessage ? (
+                                <p className="flex h-11 items-center justify-center rounded-xl bg-muted px-3 text-sm font-semibold text-muted-foreground">
+                                    {lockedMessage}
+                                </p>
+                            ) : (
+                                <RoomChatMessageForm
+                                    value={guessMessage}
+                                    onChange={setGuessMessage}
+                                    onSubmit={submitGuess}
+                                    placeholder="Type your guess"
+                                    submitLabel="Guess"
+                                    shakeKey={shakeKey}
+                                />
+                            )}
+                        </div>
+
+                        <RoomUsers
+                            compact
+                            roomId={room.id}
+                            users={users}
+                            flashes={flashes}
+                            owner={owner}
+                            artist={artist}
+                            currentUserId={currentUserId}
+                            className="xl:hidden"
+                        />
+                    </div>
+
+                    <aside className="flex min-h-0 flex-col gap-3 sm:gap-4">
+                        <RoomUsers
+                            roomId={room.id}
+                            users={users}
+                            flashes={flashes}
+                            owner={owner}
+                            artist={artist}
+                            currentUserId={currentUserId}
+                            className="hidden max-h-[45%] xl:flex"
+                        />
+                        <RoomChat
+                            roomId={room.id}
+                            defaultChat={room.chat}
+                            guess
+                            lockedMessage={lockedMessage}
+                            shakeKey={shakeKey}
+                            currentUserId={currentUserId}
+                            onSend={(text) => {
+                                lastGuess.current = text;
+                            }}
+                            className={cn(
+                                'h-80 xl:h-auto xl:min-h-0 xl:flex-1',
+                                '[&>footer]:hidden xl:[&>footer]:block',
+                            )}
+                        />
+                    </aside>
+                </div>
             </main>
+
+            <RoundOverlay
+                announcement={announcement}
+                onDone={dismissAnnouncement}
+            />
+            <EmojiBurstLayer bursts={bursts} />
+
+            <Dialog open={confirmLeave} onOpenChange={setConfirmLeave}>
+                <DialogContent>
+                    <EmojiIcon emoji="🚪" tone="cherry" size="lg" />
+                    <DialogTitle>Leave this game?</DialogTitle>
+                    <DialogDescription>
+                        You'll lose your points from this game and go back to
+                        the room list.
+                    </DialogDescription>
+                    <DialogFooter className="gap-2">
+                        <DialogClose asChild>
+                            <Button variant="outline">
+                                <Emoji>🎮</Emoji> Keep playing
+                            </Button>
+                        </DialogClose>
+                        <Button
+                            variant="destructive"
+                            onClick={() => leaveRoom(room.id)}
+                        >
+                            <Emoji>🚪</Emoji> Leave game
+                        </Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
         </>
     );
 }

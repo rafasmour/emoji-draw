@@ -1,18 +1,14 @@
-import { Avatar, AvatarFallback } from '@/components/ui/avatar';
+import { EmojiAvatar } from '@/components/emoji/emoji-avatar';
+import { Emoji, EmojiIcon } from '@/components/emoji/emoji-icon';
+import { EmojiRain } from '@/components/emoji/emoji-rain';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import {
-    Card,
-    CardContent,
-    CardDescription,
-    CardHeader,
-    CardTitle,
-} from '@/components/ui/card';
-import { Separator } from '@/components/ui/separator';
+import { avatarFor, PODIUM_MEDALS } from '@/lib/emoji';
 import { cn } from '@/lib/utils';
 import { leaveRoom } from '@/requests/room/room';
 import { Room, SharedData } from '@/types';
-import { router, usePage } from '@inertiajs/react';
+import { Head, router, usePage } from '@inertiajs/react';
+import { useEffect, useMemo, useState } from 'react';
 
 interface ResultsRoom {
     id: string;
@@ -23,212 +19,267 @@ interface ResultsRoom {
 
 interface PodiumSlot {
     rank: number;
-    label: string;
-    pedestalHeight: string;
+    pedestal: string;
+    color: string;
+    /** Lower places rise first so the winner lands last. */
+    delay: number;
 }
 
-const SLOTS: PodiumSlot[] = [
-    { rank: 1, label: 'Second place', pedestalHeight: 'min-h-28' },
-    { rank: 0, label: 'First place', pedestalHeight: 'min-h-40' },
-    { rank: 2, label: 'Third place', pedestalHeight: 'min-h-24' },
+// Rendered left to right: second, first, third.
+const PODIUM: PodiumSlot[] = [
+    { rank: 1, pedestal: 'h-28 sm:h-32', color: 'bg-sky', delay: 200 },
+    { rank: 0, pedestal: 'h-40 sm:h-48', color: 'bg-sun', delay: 450 },
+    { rank: 2, pedestal: 'h-20 sm:h-24', color: 'bg-tangerine', delay: 0 },
 ];
+
+const RAIN_MS = 5500;
+
+const ordinal = (position: number): string => {
+    const tens = position % 100;
+    if (tens >= 11 && tens <= 13) return `${position}th`;
+    switch (position % 10) {
+        case 1:
+            return `${position}st`;
+        case 2:
+            return `${position}nd`;
+        case 3:
+            return `${position}rd`;
+        default:
+            return `${position}th`;
+    }
+};
 
 export default function Results() {
     const props = usePage<SharedData & { room: ResultsRoom }>().props;
     const room = props.room as ResultsRoom;
-    const currentUser = props.auth.user;
-    const currentUserId = currentUser ? String(currentUser.id) : null;
+    const currentUserId = props.auth.user ? String(props.auth.user.id) : null;
 
-    const sorted = [...room.users].sort((a, b) => b.score - a.score);
-    const currentUserIndex = currentUser
-        ? sorted.findIndex((user) => user.id === currentUserId)
-        : -1;
+    const sorted = useMemo(
+        () => [...room.users].sort((a, b) => b.score - a.score),
+        [room.users],
+    );
+    const winner = sorted[0];
+    const myIndex = sorted.findIndex((user) => user.id === currentUserId);
+    const iWon = myIndex === 0;
+
+    const [raining, setRaining] = useState(true);
+    useEffect(() => {
+        const timer = setTimeout(() => setRaining(false), RAIN_MS);
+        return () => clearTimeout(timer);
+    }, []);
+    const rainEmojis = useMemo(
+        () => [
+            '🎉',
+            '⭐',
+            '🏆',
+            '🥳',
+            winner ? avatarFor(winner.id).emoji : '✨',
+        ],
+        [winner],
+    );
 
     return (
-        <div className="min-h-screen bg-background p-4 sm:p-6 lg:p-8">
-            <div className="mx-auto flex min-h-[calc(100vh-2rem)] max-w-6xl flex-col justify-center gap-6">
-                <Card className="py-0">
-                    <CardHeader className="gap-4 border-b border-border px-5 py-5 sm:px-6 lg:flex-row lg:items-end lg:justify-between">
-                        <div className="space-y-1">
-                            <CardTitle className="text-3xl">
-                                {room.name}
-                            </CardTitle>
-                            <CardDescription>
-                                Final standings for this match.
-                            </CardDescription>
-                        </div>
-                        {currentUser && currentUserIndex >= 0 && (
-                            <Badge
-                                variant="secondary"
-                                className="self-start lg:self-auto"
-                            >
-                                You finished in position #{currentUserIndex + 1}
-                            </Badge>
+        <>
+            <Head title={`${room.name} results`} />
+            {raining && winner && <EmojiRain emojis={rainEmojis} />}
+            <main className="min-h-dvh bg-background">
+                <div className="mx-auto flex w-full max-w-4xl flex-col gap-10 px-4 py-10 sm:px-6 sm:py-14">
+                    <header className="space-y-3 text-center">
+                        <p className="font-mono text-xs font-semibold tracking-[0.2em] text-muted-foreground uppercase">
+                            🏁 Final scores · {room.name}
+                        </p>
+                        <h1 className="font-display text-5xl leading-none sm:text-6xl">
+                            {!winner
+                                ? 'Game over'
+                                : iWon
+                                  ? 'You win!'
+                                  : `${winner.name} wins!`}
+                        </h1>
+                        {myIndex > 0 && (
+                            <p className="text-lg font-semibold text-muted-foreground">
+                                You finished {ordinal(myIndex + 1)} of{' '}
+                                {sorted.length}.
+                            </p>
                         )}
-                    </CardHeader>
-                    <CardContent className="grid gap-6 px-5 py-6 sm:px-6">
-                        <div className="grid gap-4 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
-                            <div className="rounded-xl border border-border bg-muted/20 p-4 sm:p-6">
-                                <div className="mb-4 text-sm font-medium text-muted-foreground">
-                                    Podium
-                                </div>
-                                <div className="grid items-end gap-4 sm:grid-cols-3">
-                                    {SLOTS.map(
-                                        ({ rank, label, pedestalHeight }) => {
-                                            const user = sorted[rank];
-                                            if (!user) return null;
+                    </header>
 
-                                            const isCurrentUser =
-                                                currentUserId === user.id;
-                                            const initials = user.name
-                                                .split(' ')
-                                                .map((part) => part[0])
-                                                .join('')
-                                                .slice(0, 2)
-                                                .toUpperCase();
+                    {sorted.length > 0 && (
+                        <ol
+                            aria-label="Podium"
+                            className="mx-auto flex w-full max-w-xl items-end justify-center gap-3 sm:gap-5"
+                        >
+                            {PODIUM.map((slot) => {
+                                const user = sorted[slot.rank];
+                                if (!user) return null;
+                                const isMe = user.id === currentUserId;
+                                const isFirst = slot.rank === 0;
 
-                                            return (
-                                                <div
-                                                    key={user.id}
+                                return (
+                                    <li
+                                        key={user.id}
+                                        className="flex w-1/3 max-w-44 min-w-0 flex-col items-center"
+                                    >
+                                        <div
+                                            className="relative flex w-full animate-pop-in flex-col items-center gap-2 pb-3 text-center"
+                                            style={{
+                                                animationDelay: `${slot.delay + 500}ms`,
+                                            }}
+                                        >
+                                            {isFirst && (
+                                                <span className="absolute -top-5 z-10 rotate-[-8deg] rounded-full bg-sun px-3 py-0.5 text-xs font-bold text-ink surface-sm">
+                                                    Winner
+                                                </span>
+                                            )}
+                                            <div className="relative">
+                                                <EmojiAvatar
+                                                    id={user.id}
+                                                    name={user.name}
                                                     className={cn(
-                                                        'flex flex-col gap-3 rounded-xl border border-border bg-card p-4 text-center shadow-sm',
-                                                        rank === 0 &&
-                                                            'sm:order-2',
-                                                        rank === 1 &&
-                                                            'sm:order-1',
-                                                        rank === 2 &&
-                                                            'sm:order-3',
+                                                        isFirst
+                                                            ? 'size-20 text-4xl'
+                                                            : 'size-16 text-3xl',
                                                     )}
+                                                />
+                                                <span
+                                                    role="img"
+                                                    aria-label={`${ordinal(slot.rank + 1)} place`}
+                                                    className="absolute -right-2 -bottom-1 text-2xl emoji-cutout"
                                                 >
-                                                    <div className="flex flex-col items-center gap-3">
-                                                        <Avatar className="size-14 border border-border">
-                                                            <AvatarFallback>
-                                                                {initials}
-                                                            </AvatarFallback>
-                                                        </Avatar>
-                                                        <div className="space-y-1">
-                                                            <div className="font-semibold">
-                                                                {user.name}
-                                                            </div>
-                                                            <div className="text-sm text-muted-foreground">
-                                                                {label}
-                                                            </div>
-                                                        </div>
-                                                        <div className="flex flex-wrap items-center justify-center gap-2">
-                                                            {isCurrentUser && (
-                                                                <Badge variant="secondary">
-                                                                    You
-                                                                </Badge>
-                                                            )}
-                                                            {room.owner ===
-                                                                user.id && (
-                                                                <Badge variant="outline">
-                                                                    Owner
-                                                                </Badge>
-                                                            )}
-                                                        </div>
-                                                    </div>
-                                                    <div
-                                                        className={cn(
-                                                            'flex items-center justify-center rounded-lg border border-border bg-muted px-4 py-4 text-lg font-semibold',
-                                                            pedestalHeight,
-                                                        )}
-                                                    >
-                                                        {user.score} pts
-                                                    </div>
-                                                </div>
-                                            );
-                                        },
-                                    )}
-                                </div>
-                                {sorted.length < 3 && (
-                                    <div className="mt-4 rounded-lg border border-dashed border-border bg-background/70 px-4 py-3 text-sm text-muted-foreground">
-                                        Fewer than three players finished this
-                                        match, so the podium shows only the
-                                        available places.
-                                    </div>
-                                )}
-                            </div>
-                            <div className="rounded-xl border border-border bg-card">
-                                <div className="px-5 py-4 sm:px-6">
-                                    <div className="text-sm font-medium">
-                                        Full standings
-                                    </div>
-                                    <div className="text-sm text-muted-foreground">
-                                        Ranked by final score.
-                                    </div>
-                                </div>
-                                <Separator />
-                                <div className="divide-y divide-border">
-                                    {sorted.map((user, index) => {
-                                        const isCurrentUser =
-                                            currentUserId === user.id;
-                                        const initials = user.name
-                                            .split(' ')
-                                            .map((part) => part[0])
-                                            .join('')
-                                            .slice(0, 2)
-                                            .toUpperCase();
-
-                                        return (
-                                            <div
-                                                key={user.id}
-                                                className={cn(
-                                                    'flex items-center gap-3 px-5 py-4 sm:px-6',
-                                                    isCurrentUser &&
-                                                        'bg-muted/30',
-                                                )}
-                                            >
-                                                <div className="w-8 text-sm font-medium text-muted-foreground">
-                                                    #{index + 1}
-                                                </div>
-                                                <Avatar className="size-10 border border-border">
-                                                    <AvatarFallback>
-                                                        {initials}
-                                                    </AvatarFallback>
-                                                </Avatar>
-                                                <div className="min-w-0 flex-1">
-                                                    <div className="flex flex-wrap items-center gap-2">
-                                                        <div className="truncate font-medium">
-                                                            {user.name}
-                                                        </div>
-                                                        {isCurrentUser && (
-                                                            <Badge variant="secondary">
-                                                                You
-                                                            </Badge>
-                                                        )}
-                                                    </div>
-                                                    <div className="text-sm text-muted-foreground">
-                                                        {user.correct_guesses ??
-                                                            0}{' '}
-                                                        correct guesses
-                                                    </div>
-                                                </div>
-                                                <div className="text-right text-sm font-semibold">
-                                                    {user.score} pts
-                                                </div>
+                                                    {PODIUM_MEDALS[slot.rank]}
+                                                </span>
                                             </div>
-                                        );
-                                    })}
-                                </div>
-                            </div>
-                        </div>
-                        <div className="flex flex-col gap-3 sm:flex-row">
-                            <Button
-                                onClick={() => router.visit(`/room/${room.id}`)}
-                            >
-                                Back to Lobby
-                            </Button>
-                            <Button
-                                variant="outline"
-                                onClick={() => leaveRoom(room.id)}
-                            >
-                                Leave Room
-                            </Button>
-                        </div>
-                    </CardContent>
-                </Card>
-            </div>
-        </div>
+                                            <div className="w-full truncate font-semibold">
+                                                {user.name}
+                                                {isMe && (
+                                                    <span className="sr-only">
+                                                        {' '}
+                                                        (you)
+                                                    </span>
+                                                )}
+                                            </div>
+                                            <div className="font-mono text-sm font-bold tabular-nums">
+                                                {user.score} pts
+                                            </div>
+                                        </div>
+                                        <div
+                                            aria-hidden="true"
+                                            className={cn(
+                                                'flex w-full origin-bottom keycap animate-rise items-start justify-center rounded-t-2xl pt-3 font-display text-4xl text-ink',
+                                                slot.pedestal,
+                                                slot.color,
+                                                isMe &&
+                                                    'outline-4 outline-offset-2 outline-foreground',
+                                            )}
+                                            style={{
+                                                animationDelay: `${slot.delay}ms`,
+                                            }}
+                                        >
+                                            {slot.rank + 1}
+                                        </div>
+                                    </li>
+                                );
+                            })}
+                        </ol>
+                    )}
+
+                    <section
+                        aria-labelledby="standings-heading"
+                        className="overflow-hidden rounded-3xl bg-card surface"
+                    >
+                        <h2
+                            id="standings-heading"
+                            className="flex items-center gap-2.5 border-b border-border px-5 py-4 text-lg font-bold sm:px-6"
+                        >
+                            <EmojiIcon emoji="📊" tone="grape" />
+                            Full standings
+                        </h2>
+                        {sorted.length > 0 ? (
+                            <ol className="divide-y divide-border">
+                                {sorted.map((user, index) => {
+                                    const isMe = user.id === currentUserId;
+
+                                    return (
+                                        <li
+                                            key={user.id}
+                                            className={cn(
+                                                'flex items-center gap-3 px-5 py-3 sm:px-6',
+                                                isMe && 'bg-accent',
+                                            )}
+                                        >
+                                            <span className="w-9 shrink-0 text-center font-mono text-sm font-bold text-muted-foreground tabular-nums">
+                                                {index <
+                                                PODIUM_MEDALS.length ? (
+                                                    <span
+                                                        role="img"
+                                                        aria-label={`${ordinal(index + 1)} place`}
+                                                        className="text-xl"
+                                                    >
+                                                        {PODIUM_MEDALS[index]}
+                                                    </span>
+                                                ) : (
+                                                    `#${index + 1}`
+                                                )}
+                                            </span>
+                                            <EmojiAvatar
+                                                id={user.id}
+                                                className="size-10"
+                                            />
+                                            <div className="min-w-0 flex-1">
+                                                <div className="flex items-center gap-2">
+                                                    <span className="truncate font-semibold">
+                                                        {user.name}
+                                                    </span>
+                                                    {isMe && <Badge>You</Badge>}
+                                                </div>
+                                                {/* GameService::finish() currently zeroes this before results load. */}
+                                                {(user.correct_guesses ?? 0) >
+                                                    0 && (
+                                                    <div className="text-sm text-muted-foreground">
+                                                        {user.correct_guesses}{' '}
+                                                        correct{' '}
+                                                        {user.correct_guesses ===
+                                                        1
+                                                            ? 'guess'
+                                                            : 'guesses'}
+                                                    </div>
+                                                )}
+                                            </div>
+                                            <span className="font-mono text-base font-bold tabular-nums">
+                                                {user.score}
+                                                <span className="ml-1 text-xs text-muted-foreground">
+                                                    pts
+                                                </span>
+                                            </span>
+                                        </li>
+                                    );
+                                })}
+                            </ol>
+                        ) : (
+                            <p className="px-6 py-8 text-center text-muted-foreground">
+                                Nobody stayed until the end of this game.
+                            </p>
+                        )}
+                    </section>
+
+                    <div className="flex flex-col justify-center gap-3 sm:flex-row">
+                        <Button
+                            size="lg"
+                            onClick={() => router.visit(`/room/${room.id}`)}
+                        >
+                            <Emoji>🛋️</Emoji>
+                            Back to lobby
+                        </Button>
+                        <Button
+                            size="lg"
+                            variant="outline"
+                            onClick={() => leaveRoom(room.id)}
+                        >
+                            <Emoji>🚪</Emoji>
+                            Leave room
+                        </Button>
+                    </div>
+                </div>
+            </main>
+        </>
     );
 }

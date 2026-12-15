@@ -137,7 +137,34 @@ class ArtistTermSecurityTest extends TestCase
             ->get(route('room.game', $room))
             ->assertInertia(fn (AssertableInertia $page) => $page
                 ->where('is_artist', false)
-                ->where('room.status.term', null));
+                ->where('room.status.term', null)
+                ->where('room.status.hint', '_ _ _ _ _ _ _'));
+    }
+
+    public function test_game_view_hint_reveals_letters_as_round_time_passes(): void
+    {
+        $owner = User::factory()->create();
+        $other = User::factory()->create();
+        $room = $this->makeRoom($owner, $other);
+        // 60s round with 35s left: 25s elapsed, so two hint reveals have fired.
+        $room->status = new RoomStatus(
+            started: true,
+            round: 1,
+            time: now()->addSeconds(35)->toDateTimeString('second'),
+            term: 'unicorn',
+            guesses: 0,
+        );
+        $room->save();
+
+        $this->actingAs($other)
+            ->get(route('room.game', $room))
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->where('room.status.hint', 'u n _ _ _ _ _'));
+
+        $this->actingAs($owner)
+            ->get(route('room.game', $room))
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->where('room.status.hint', null));
     }
 
     public function test_game_start_assigns_database_term_and_broadcasts_both_round_events(): void

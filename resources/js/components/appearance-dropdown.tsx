@@ -1,3 +1,4 @@
+import { Emoji } from '@/components/emoji/emoji-icon';
 import { Button } from '@/components/ui/button';
 import {
     DropdownMenu,
@@ -5,26 +6,22 @@ import {
     DropdownMenuItem,
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { useAppearance } from '@/hooks/use-appearance';
-import { Monitor, Moon, Sun } from 'lucide-react';
+import { Appearance, useAppearance } from '@/hooks/use-appearance';
 import { HTMLAttributes } from 'react';
+
+const OPTIONS: { value: Appearance; emoji: string; label: string }[] = [
+    { value: 'light', emoji: '☀️', label: 'Light' },
+    { value: 'dark', emoji: '🌙', label: 'Dark' },
+    { value: 'system', emoji: '💻', label: 'System' },
+];
 
 export default function AppearanceToggleDropdown({
     className = '',
     ...props
 }: HTMLAttributes<HTMLDivElement>) {
     const { appearance, updateAppearance } = useAppearance();
-
-    const getCurrentIcon = () => {
-        switch (appearance) {
-            case 'dark':
-                return <Moon className="h-5 w-5" />;
-            case 'light':
-                return <Sun className="h-5 w-5" />;
-            default:
-                return <Monitor className="h-5 w-5" />;
-        }
-    };
+    const current =
+        OPTIONS.find((option) => option.value === appearance) ?? OPTIONS[2];
 
     return (
         <div className={className} {...props}>
@@ -35,31 +32,22 @@ export default function AppearanceToggleDropdown({
                         size="icon"
                         className="h-9 w-9 rounded-md"
                     >
-                        {getCurrentIcon()}
+                        <Emoji>{current.emoji}</Emoji>
                         <span className="sr-only">Toggle theme</span>
                     </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end">
-                    <DropdownMenuItem onClick={() => updateAppearance('light')}>
-                        <span className="flex items-center gap-2">
-                            <Sun className="h-5 w-5" />
-                            Light
-                        </span>
-                    </DropdownMenuItem>
-                    <DropdownMenuItem onClick={() => updateAppearance('dark')}>
-                        <span className="flex items-center gap-2">
-                            <Moon className="h-5 w-5" />
-                            Dark
-                        </span>
-                    </DropdownMenuItem>
-                    <DropdownMenuItem
-                        onClick={() => updateAppearance('system')}
-                    >
-                        <span className="flex items-center gap-2">
-                            <Monitor className="h-5 w-5" />
-                            System
-                        </span>
-                    </DropdownMenuItem>
+                    {OPTIONS.map(({ value, emoji, label }) => (
+                        <DropdownMenuItem
+                            key={value}
+                            onClick={() => updateAppearance(value)}
+                        >
+                            <span className="flex items-center gap-2">
+                                <Emoji>{emoji}</Emoji>
+                                {label}
+                            </span>
+                        </DropdownMenuItem>
+                    ))}
                 </DropdownMenuContent>
             </DropdownMenu>
         </div>

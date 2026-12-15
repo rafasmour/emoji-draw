@@ -1,5 +1,4 @@
 import { InertiaLinkProps } from '@inertiajs/react';
-import { LucideIcon } from 'lucide-react';
 import React from 'react';
 
 export interface Auth {
@@ -19,7 +18,7 @@ export interface NavGroup {
 export interface NavItem {
     title: string;
     href: NonNullable<InertiaLinkProps['href']>;
-    icon?: LucideIcon | null;
+    emoji?: string | null;
     isActive?: boolean;
 }
 
@@ -67,6 +66,7 @@ export interface Room {
         round: number;
         time: number;
         term: string | null;
+        hint?: string | null;
     };
     canvas: Array<{
         x: number;
@@ -78,6 +78,7 @@ export interface Room {
         cap: number;
         password: string;
         public: boolean;
+        rounds: number;
         timeLimit: number;
         rounds: number;
         [key: string]: unknown;

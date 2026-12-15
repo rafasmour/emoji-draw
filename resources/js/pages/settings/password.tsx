@@ -1,4 +1,5 @@
 import PasswordController from '@/actions/App/Http/Controllers/Settings/PasswordController';
+import { Emoji } from '@/components/emoji/emoji-icon';
 import InputError from '@/components/input-error';
 import AppLayout from '@/layouts/app-layout';
 import SettingsLayout from '@/layouts/settings/layout';
@@ -33,6 +34,8 @@ export default function Password() {
                     <HeadingSmall
                         title="Update password"
                         description="Ensure your account is using a long, random password to stay secure"
+                        emoji="🔒"
+                        tone="sun"
                     />
 
                     <Form
@@ -131,7 +134,8 @@ export default function Password() {
                                         leave="transition ease-in-out"
                                         leaveTo="opacity-0"
                                     >
-                                        <p className="text-sm text-neutral-600">
+                                        <p className="flex items-center gap-1.5 text-sm font-semibold text-muted-foreground">
+                                            <Emoji>✅</Emoji>
                                             Saved
                                         </p>
                                     </Transition>

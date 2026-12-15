@@ -1,11 +1,11 @@
+import { edit as editPreferences } from '@/actions/App/Http/Controllers/Settings/PreferencesController';
+import { Emoji } from '@/components/emoji/emoji-icon';
 import Heading from '@/components/heading';
-import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
 import { cn } from '@/lib/utils';
 import { edit as editAppearance } from '@/routes/appearance';
 import { edit as editPassword } from '@/routes/password';
 import { edit } from '@/routes/profile';
-import { edit as editPreferences } from '@/actions/App/Http/Controllers/Settings/PreferencesController';
 import { show } from '@/routes/two-factor';
 import { type NavItem } from '@/types';
 import { Link } from '@inertiajs/react';
@@ -15,29 +15,28 @@ const sidebarNavItems: NavItem[] = [
     {
         title: 'Profile',
         href: edit(),
-        icon: null,
+        emoji: '👤',
     },
     {
         title: 'Password',
         href: editPassword(),
-        icon: null,
+        emoji: '🔒',
     },
     {
-        title: 'Two-Factor Auth',
+        title: 'Two-factor auth',
         href: show(),
-        icon: null,
+        emoji: '🛡️',
     },
     {
         title: 'Appearance',
         href: editAppearance(),
-        icon: null,
+        emoji: '🎨',
     },
     {
         title: 'Preferences',
         href: editPreferences(),
-        icon: null,
-    }
-
+        emoji: '⚙️',
+    },
 ];
 
 export default function SettingsLayout({ children }: PropsWithChildren) {
@@ -53,33 +52,37 @@ export default function SettingsLayout({ children }: PropsWithChildren) {
             <Heading
                 title="Settings"
                 description="Manage your profile and account settings"
+                emoji="⚙️"
+                tone="sky"
             />
 
             <div className="flex flex-col lg:flex-row lg:space-x-12">
-                <aside className="w-full max-w-xl lg:w-48">
-                    <nav className="flex flex-col space-y-1 space-x-0">
-                        {sidebarNavItems.map((item, index) => (
-                            <Button
-                                key={`${typeof item.href === 'string' ? item.href : item.href.url}-${index}`}
-                                size="sm"
-                                variant="ghost"
-                                asChild
-                                className={cn('w-full justify-start', {
-                                    'bg-muted':
-                                        currentPath ===
-                                        (typeof item.href === 'string'
-                                            ? item.href
-                                            : item.href.url),
-                                })}
-                            >
-                                <Link href={item.href}>
-                                    {item.icon && (
-                                        <item.icon className="h-4 w-4" />
+                <aside className="w-full max-w-xl lg:w-52">
+                    <nav aria-label="Settings" className="flex flex-col gap-1">
+                        {sidebarNavItems.map((item, index) => {
+                            const isActive =
+                                currentPath ===
+                                (typeof item.href === 'string'
+                                    ? item.href
+                                    : item.href.url);
+
+                            return (
+                                <Link
+                                    key={`${typeof item.href === 'string' ? item.href : item.href.url}-${index}`}
+                                    href={item.href}
+                                    aria-current={isActive ? 'page' : undefined}
+                                    className={cn(
+                                        'flex h-10 items-center gap-2.5 rounded-xl px-3 text-sm font-semibold transition-colors outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50',
+                                        isActive
+                                            ? 'bg-card text-foreground surface-sm'
+                                            : 'text-muted-foreground',
                                     )}
+                                >
+                                    {item.emoji && <Emoji>{item.emoji}</Emoji>}
                                     {item.title}
                                 </Link>
-                            </Button>
-                        ))}
+                            );
+                        })}
                     </nav>
                 </aside>
 

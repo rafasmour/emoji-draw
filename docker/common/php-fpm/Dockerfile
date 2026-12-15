@@ -143,7 +143,7 @@ ENV VITE_APP_NAME=${VITE_APP_NAME} \
     VITE_REVERB_PORT=${VITE_REVERB_PORT} \
     VITE_REVERB_SCHEME=${VITE_REVERB_SCHEME}
 
-RUN npm ci --legacy-peer-deps && npm run build
+RUN npm ci && npm run build
 
 
 # Stage 4: Production image (php-fpm, reverb, queue, scheduler)

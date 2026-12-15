@@ -2,7 +2,9 @@
 
 namespace App\Http\Controllers\Room;
 
+use App\Concerns\BuildsHint;
 use App\Http\Controllers\Controller;
+use App\Jobs\HintHandler;
 use App\Models\Room;
 use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
@@ -12,6 +14,8 @@ use Inertia\Response;
 
 class GameViewController extends Controller
 {
+    use BuildsHint;
+
     public function index(Request $request, Room $room): Response|RedirectResponse
     {
         if (! $room->status->started) {
@@ -20,6 +24,11 @@ class GameViewController extends Controller
 
         $status = $room->status;
         $isArtist = (string) $request->user()->getKey() === (string) $room->artist;
+        $secondsLeft = Carbon::now()->diffInSeconds($status->time);
+        // Mirror HintHandler's schedule so players who load mid-round see the current hint.
+        $timeLimit = $room->settings->timeLimit;
+        $secondsElapsed = min($timeLimit, max(0, $timeLimit - $secondsLeft));
+        $hintsRevealed = (int) floor($secondsElapsed / HintHandler::HINT_INTERVAL_SECONDS);
 
         return Inertia::render('room/game', [
             'is_artist' => $isArtist,
@@ -34,8 +43,9 @@ class GameViewController extends Controller
                 'status' => [
                     'started' => $status->started,
                     'round' => $status->round,
-                    'time' => Carbon::now()->diffInSeconds($status->time),
+                    'time' => $secondsLeft,
                     'term' => $isArtist ? $status->term : null,
+                    'hint' => $isArtist ? null : $this->buildHint($status->term, $hintsRevealed),
                     'guesses' => $status->guesses,
                 ],
                 'artist' => $room->artist,

@@ -28,6 +28,7 @@ class StartRound implements ShouldBroadcastNow
 
     public string $initial_hint;
 
+    /** The phrase from the round that just ended, so clients can reveal it. */
     public ?string $previous_term;
 
     public function __construct(

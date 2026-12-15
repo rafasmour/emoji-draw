@@ -5,6 +5,7 @@ namespace Tests\Feature\Room;
 use App\DataObjects\RoomSettings;
 use App\DataObjects\RoomStatus;
 use App\DataObjects\RoomUser;
+use App\Events\GameOver;
 use App\Events\StartRound;
 use App\Http\Contracts\GameServiceInterface;
 use App\Models\Room;
@@ -139,5 +140,17 @@ class RoundChangerTest extends TestCase
         $room->refresh();
         $this->assertIsString($room->status->time);
         $this->assertMatchesRegularExpression('/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/', $room->status->time);
+    }
+
+    public function test_game_over_broadcasts_last_term(): void
+    {
+        Event::fake([GameOver::class]);
+        $owner = User::factory()->create();
+        $other = User::factory()->create();
+        $room = $this->makeRoom($owner, $other);
+
+        app(GameServiceInterface::class)->finish($room);
+
+        Event::assertDispatched(GameOver::class, fn (GameOver $event) => $event->last_term === 'test');
     }
 }

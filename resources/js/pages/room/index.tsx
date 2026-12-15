@@ -1,13 +1,10 @@
+import { EmojiAvatar } from '@/components/emoji/emoji-avatar';
+import { Emoji, EmojiIcon } from '@/components/emoji/emoji-icon';
 import { Button } from '@/components/ui/button';
-import {
-    Table,
-    TableBody,
-    TableCell,
-    TableHead,
-    TableHeader,
-    TableRow,
-} from '@/components/ui/table';
+import { Input } from '@/components/ui/input';
 import AppLayout from '@/layouts/app-layout';
+import { TONE_WASH, toneFor } from '@/lib/emoji';
+import { cn, generateRoomName } from '@/lib/utils';
 import { joinRoom } from '@/requests/room/room';
 import { rooms as roomsIndex } from '@/routes/room';
 import {
@@ -17,15 +14,7 @@ import {
     type SharedData,
 } from '@/types';
 import { Head, router, usePage } from '@inertiajs/react';
-import {
-    type ColumnDef,
-    flexRender,
-    getCoreRowModel,
-    useReactTable,
-} from '@tanstack/react-table';
-import { ChevronLeft, ChevronRight, DoorOpen, Plus } from 'lucide-react';
 import * as React from 'react';
-import { createRoom } from '@/lib/utils';
 
 const breadcrumbs: BreadcrumbItem[] = [
     {
@@ -38,240 +27,251 @@ type RoomIndexPageProps = SharedData & {
     rooms: PaginatedResponse<RoomIndexRow>;
 };
 
-const generateRoomName = (): string =>
-    crypto.randomUUID().replaceAll('-', '').slice(0, 10);
+const MAX_AVATARS = 4;
 
-const columns: ColumnDef<RoomIndexRow>[] = [
-    {
-        accessorKey: 'name',
-        header: 'Room',
-        cell: ({ row }) => (
-            <div className="flex flex-col gap-1">
-                <span className="font-medium">{row.original.name}</span>
-                <span className="text-xs text-muted-foreground">
-                    Public lobby
-                </span>
-            </div>
-        ),
-    },
-    {
-        accessorKey: 'players',
-        header: 'Players',
-    },
-    {
-        id: 'actions',
-        header: () => <div className="text-right">Action</div>,
-        cell: ({ row }) => (
-            <div className="flex justify-end">
-                <Button onClick={() => joinRoom(row.original.id)}>Join</Button>
-            </div>
-        ),
-    },
-];
+/** "3/8" → { count: 3, cap: 8 } */
+const parsePlayers = (players: string) => {
+    const [count, cap] = players.split('/').map((part) => parseInt(part, 10));
+    return { count: count || 0, cap: cap || 0 };
+};
 
 export default function RoomIndex() {
     const { rooms } = usePage<RoomIndexPageProps>().props;
+    const [creating, setCreating] = React.useState(false);
+
     const createRoom = React.useCallback(() => {
-        router.post('/room/create', { name: generateRoomName() });
+        router.post(
+            '/room/create',
+            { name: generateRoomName() },
+            {
+                onStart: () => setCreating(true),
+                onFinish: () => setCreating(false),
+            },
+        );
     }, []);
-    const pagination = React.useMemo(
-        () => ({
-            pageIndex: Math.max(rooms.current_page - 1, 0),
-            pageSize: rooms.per_page,
-        }),
-        [rooms.current_page, rooms.per_page],
-    );
 
     const goToPage = React.useCallback(
-        (pageIndex: number) => {
-            if (
-                pageIndex < 0 ||
-                pageIndex >= rooms.last_page ||
-                pageIndex === pagination.pageIndex
-            ) {
-                return;
-            }
+        (page: number) => {
+            if (page < 1 || page > rooms.last_page) return;
 
-            router.visit(
-                roomsIndex.url({
-                    query: { page: pageIndex + 1 },
-                }),
-                {
-                    only: ['rooms'],
-                    preserveScroll: true,
-                    preserveState: true,
-                },
-            );
+            router.visit(roomsIndex.url({ query: { page } }), {
+                only: ['rooms'],
+                preserveScroll: true,
+                preserveState: true,
+            });
         },
-        [pagination.pageIndex, rooms.last_page],
+        [rooms.last_page],
     );
-
-    const table = useReactTable({
-        data: rooms.data,
-        columns,
-        getCoreRowModel: getCoreRowModel(),
-        manualPagination: true,
-        pageCount: rooms.last_page,
-        rowCount: rooms.total,
-        state: {
-            pagination,
-        },
-    });
-
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="Rooms" />
             <div className="flex h-full flex-1 flex-col gap-6 p-4 md:p-6">
-                <section className="rounded-3xl border border-sidebar-border/70 bg-background/95 p-6 shadow-xs dark:border-sidebar-border">
-                    <div className="flex flex-col gap-2">
-                        <div className={"flex justify-between items-center w-full"}>
-                            <p className="text-sm tracking-[0.2em] text-muted-foreground uppercase">
-                                Public Lobbies
-                            </p>
-                            <Button size="sm" onClick={() => createRoom()}>
-                                Create Room
-                            </Button>
-                        </div>
-                        <div className="flex flex-col gap-2 md:flex-row md:items-end md:justify-between">
-                            <div className="space-y-1">
-                                <h1 className="text-3xl font-semibold tracking-tight">
-                                    Rooms
-                                </h1>
-                                <p className="max-w-2xl text-sm text-muted-foreground">
-                                    Browse active public rooms and jump directly
-                                    into a lobby.
-                                </p>
-                            </div>
-                            <div className="flex items-center gap-3">
-                                <div className="text-sm text-muted-foreground">
-                                    {rooms.total} public room
-                                    {rooms.total === 1 ? '' : 's'}
-                                </div>
-                                <Button onClick={createRoom}>
-                                    <Plus />
-                                    Create room
-                                </Button>
-                            </div>
-                        </div>
+                <section className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
+                    <div className="space-y-2">
+                        <h1 className="font-display text-4xl leading-none sm:text-5xl">
+                            Pick a room
+                        </h1>
+                        <p className="max-w-xl text-muted-foreground">
+                            Jump into a public game, or start your own and send
+                            friends the room code.
+                        </p>
+                    </div>
+                    <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
+                        <JoinByCode />
+                        <Button
+                            size="lg"
+                            onClick={createRoom}
+                            disabled={creating}
+                        >
+                            <Emoji>🚀</Emoji>
+                            {creating ? 'Creating…' : 'Create room'}
+                        </Button>
                     </div>
                 </section>
 
-                <section className="overflow-hidden rounded-3xl border border-sidebar-border/70 bg-background shadow-xs dark:border-sidebar-border">
-                    {rooms.data.length > 0 ? (
-                        <>
-                            <Table>
-                                <TableHeader>
-                                    {table
-                                        .getHeaderGroups()
-                                        .map((headerGroup) => (
-                                            <TableRow key={headerGroup.id}>
-                                                {headerGroup.headers.map(
-                                                    (header) => (
-                                                        <TableHead
-                                                            key={header.id}
-                                                            className={
-                                                                header.id ===
-                                                                'actions'
-                                                                    ? 'text-right'
-                                                                    : undefined
-                                                            }
-                                                        >
-                                                            {header.isPlaceholder
-                                                                ? null
-                                                                : flexRender(
-                                                                      header
-                                                                          .column
-                                                                          .columnDef
-                                                                          .header,
-                                                                      header.getContext(),
-                                                                  )}
-                                                        </TableHead>
-                                                    ),
-                                                )}
-                                            </TableRow>
-                                        ))}
-                                </TableHeader>
-                                <TableBody>
-                                    {table.getRowModel().rows.map((row) => (
-                                        <TableRow key={row.id}>
-                                            {row
-                                                .getVisibleCells()
-                                                .map((cell) => (
-                                                    <TableCell
-                                                        key={cell.id}
-                                                        className={
-                                                            cell.column.id ===
-                                                            'actions'
-                                                                ? 'text-right'
-                                                                : undefined
-                                                        }
-                                                    >
-                                                        {flexRender(
-                                                            cell.column
-                                                                .columnDef.cell,
-                                                            cell.getContext(),
-                                                        )}
-                                                    </TableCell>
-                                                ))}
-                                        </TableRow>
-                                    ))}
-                                </TableBody>
-                            </Table>
-
-                            <div className="flex flex-col gap-4 border-t border-sidebar-border/70 px-6 py-4 text-sm md:flex-row md:items-center md:justify-between dark:border-sidebar-border">
-                                <p className="text-muted-foreground">
-                                    Showing {rooms.from} to {rooms.to} of{' '}
-                                    {rooms.total} rooms
-                                </p>
-                                <div className="flex items-center gap-2 self-end md:self-auto">
-                                    <Button
-                                        variant="outline"
-                                        size="sm"
-                                        onClick={() =>
-                                            goToPage(pagination.pageIndex - 1)
-                                        }
-                                        disabled={!rooms.prev_page_url}
-                                    >
-                                        <ChevronLeft />
-                                        Previous
-                                    </Button>
-                                    <span className="min-w-24 text-center text-muted-foreground">
-                                        Page {rooms.current_page} of{' '}
-                                        {rooms.last_page}
-                                    </span>
-                                    <Button
-                                        variant="outline"
-                                        size="sm"
-                                        onClick={() =>
-                                            goToPage(pagination.pageIndex + 1)
-                                        }
-                                        disabled={!rooms.next_page_url}
-                                    >
-                                        Next
-                                        <ChevronRight />
-                                    </Button>
-                                </div>
-                            </div>
-                        </>
-                    ) : (
-                        <div className="flex min-h-80 flex-col items-center justify-center gap-4 px-6 py-12 text-center">
-                            <div className="rounded-full bg-muted p-4 text-muted-foreground">
-                                <DoorOpen className="size-6" />
-                            </div>
-                            <div className="space-y-2">
-                                <h2 className="text-xl font-semibold">
-                                    No public rooms yet
-                                </h2>
-                                <p className="max-w-md text-sm text-muted-foreground">
-                                    Create a room from the dashboard or wait for
-                                    another player to open a public lobby.
-                                </p>
-                            </div>
+                {rooms.data.length > 0 ? (
+                    <>
+                        <div className="flex items-baseline justify-between gap-3">
+                            <h2 className="flex items-center gap-2.5 text-lg font-bold">
+                                <EmojiIcon emoji="🌍" tone="clover" />
+                                Public rooms
+                            </h2>
+                            <span className="font-mono text-sm text-muted-foreground tabular-nums">
+                                {rooms.total} open
+                            </span>
                         </div>
-                    )}
-                </section>
+                        <ul className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+                            {rooms.data.map((room) => (
+                                <RoomCard key={room.id} room={room} />
+                            ))}
+                        </ul>
+
+                        {rooms.last_page > 1 && (
+                            <nav
+                                aria-label="Rooms pages"
+                                className="flex items-center justify-between gap-3 text-sm"
+                            >
+                                <Button
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={() =>
+                                        goToPage(rooms.current_page - 1)
+                                    }
+                                    disabled={!rooms.prev_page_url}
+                                >
+                                    <Emoji>👈</Emoji>
+                                    Previous
+                                </Button>
+                                <span className="font-mono text-muted-foreground tabular-nums">
+                                    {rooms.current_page} / {rooms.last_page}
+                                </span>
+                                <Button
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={() =>
+                                        goToPage(rooms.current_page + 1)
+                                    }
+                                    disabled={!rooms.next_page_url}
+                                >
+                                    Next
+                                    <Emoji>👉</Emoji>
+                                </Button>
+                            </nav>
+                        )}
+                    </>
+                ) : (
+                    <section className="flex flex-1 flex-col items-center justify-center gap-5 rounded-3xl paper-dots px-6 py-14 text-center surface">
+                        <div aria-hidden="true" className="flex gap-4 text-5xl">
+                            {['🎨', '🙈', '🦉'].map((emoji, index) => (
+                                <span
+                                    key={emoji}
+                                    className="inline-block animate-bob emoji-cutout"
+                                    style={{
+                                        animationDelay: `${index * 300}ms`,
+                                    }}
+                                >
+                                    {emoji}
+                                </span>
+                            ))}
+                        </div>
+                        <div className="space-y-2">
+                            <h2 className="text-2xl font-bold">
+                                No public rooms right now
+                            </h2>
+                            <p className="max-w-md text-muted-foreground">
+                                Start one and share the room code. You need one
+                                friend to begin.
+                            </p>
+                        </div>
+                        <Button
+                            size="lg"
+                            onClick={createRoom}
+                            disabled={creating}
+                        >
+                            <Emoji>🚀</Emoji>
+                            Create room
+                        </Button>
+                    </section>
+                )}
             </div>
         </AppLayout>
+    );
+}
+
+function RoomCard({ room }: { room: RoomIndexRow }) {
+    const { count, cap } = parsePlayers(room.players);
+    const full = cap > 0 && count >= cap;
+    const shown = Math.min(count, MAX_AVATARS);
+
+    return (
+        <li className="flex flex-col overflow-hidden rounded-2xl bg-card surface transition-transform hover:-translate-y-0.5">
+            <div
+                className={cn(
+                    'flex items-center justify-between gap-3 border-b border-border px-5 py-4',
+                    TONE_WASH[toneFor(room.id)],
+                )}
+            >
+                <div className="flex -space-x-3" aria-hidden="true">
+                    {Array.from({ length: shown }, (_, index) => (
+                        <EmojiAvatar
+                            key={index}
+                            id={`${room.id}:${index}`}
+                            className="size-10"
+                        />
+                    ))}
+                    {count > MAX_AVATARS && (
+                        <span className="inline-flex size-10 items-center justify-center rounded-full border border-border bg-muted font-mono text-xs font-bold">
+                            +{count - MAX_AVATARS}
+                        </span>
+                    )}
+                </div>
+                <span className="inline-flex items-center gap-1 rounded-full border border-border bg-card px-2.5 py-0.5 font-mono text-xs font-bold tabular-nums">
+                    <span aria-hidden="true">👥</span>
+                    <span className="sr-only">Players: </span>
+                    {room.players}
+                </span>
+            </div>
+            <div className="min-w-0 px-5 pt-4 pb-4">
+                <h3 className="truncate text-lg font-bold">{room.name}</h3>
+                <p className="text-sm text-muted-foreground">
+                    {full ? 'Full right now' : 'Public room'}
+                </p>
+            </div>
+            <Button
+                className="mx-5 mt-auto mb-5 w-auto"
+                variant={full ? 'outline' : 'default'}
+                disabled={full}
+                onClick={() => joinRoom(room.id)}
+                aria-label={full ? `${room.name} is full` : `Join ${room.name}`}
+            >
+                <Emoji>{full ? '🈵' : '🎮'}</Emoji>
+                {full ? 'Full' : 'Join'}
+            </Button>
+        </li>
+    );
+}
+
+function JoinByCode() {
+    const [code, setCode] = React.useState('');
+    const [joining, setJoining] = React.useState(false);
+    const trimmed = code.trim();
+
+    const submit = async (event: React.FormEvent<HTMLFormElement>) => {
+        event.preventDefault();
+        if (!trimmed) return;
+        setJoining(true);
+        await joinRoom(trimmed);
+        setJoining(false);
+    };
+
+    return (
+        <form onSubmit={submit} className="flex flex-col gap-1.5">
+            <label
+                htmlFor="room-code"
+                className="font-mono text-xs font-semibold tracking-[0.2em] text-muted-foreground uppercase"
+            >
+                🎟️ Have a room code?
+            </label>
+            <div className="flex gap-2">
+                <Input
+                    id="room-code"
+                    value={code}
+                    onChange={(event) => setCode(event.target.value)}
+                    placeholder="Paste it here"
+                    autoComplete="off"
+                    spellCheck={false}
+                    className="h-12 min-w-0 font-mono text-sm sm:w-56"
+                />
+                <Button
+                    type="submit"
+                    size="lg"
+                    variant="secondary"
+                    disabled={!trimmed || joining}
+                >
+                    Join
+                </Button>
+            </div>
+        </form>
     );
 }

@@ -46,6 +46,7 @@ export interface EventPayloads {
     GameOver: {
         event: 'GameOver';
         users: Array<{ id: string; name: string; score: number }>;
+        last_term: string | null;
     };
     Join: {
         event: 'Join';
