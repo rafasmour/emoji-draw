@@ -11,6 +11,10 @@ class RoomLobbyController extends Controller
 {
     public function index(Request $request, Room $room)
     {
+        if ($room->status->started) {
+            return redirect()->route('room.game', $room);
+        }
+
         return Inertia::render('room/lobby', [
             'room' => [
                 'id' => $room->getKey(),

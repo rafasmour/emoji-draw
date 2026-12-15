@@ -33,11 +33,14 @@ class RoomEntranceController extends Controller
             return response()->json(['message' => $e->getMessage()], $e->getStatusCode());
         }
 
+        // Mid-game joiners go straight into the running game.
+        $destination = $room->status->started ? 'room.game' : 'room.lobby';
+
         if ($request->expectsJson()) {
-            return response()->json(['redirect' => route('room.lobby', $room)]);
+            return response()->json(['redirect' => route($destination, $room)]);
         }
 
-        return response()->redirectToRoute('room.lobby', $room);
+        return response()->redirectToRoute($destination, $room);
     }
 
     public function leave(Request $request, Room $room): mixed
