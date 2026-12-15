@@ -14,8 +14,8 @@ readonly class AdminOverview
      * @param  UserStats  $stats  lifetime counters summed over every player; `games` counts player-games
      * @param  list<TopPlayer>  $top_by_games
      * @param  list<TopPlayer>  $top_by_correct
-     * @param  array<string, int>  $terms_by_difficulty  most common first
-     * @param  array<string, int>  $terms_by_category  most common first
+     * @param  array<string, int>  $terms_by_difficulty  every Term::DIFFICULTIES value, in order, zero-filled
+     * @param  array<string, int>  $terms_by_category  every Term::CATEGORIES value, in order, zero-filled
      */
     public function __construct(
         public array $rooms,

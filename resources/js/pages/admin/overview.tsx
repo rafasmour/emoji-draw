@@ -1,5 +1,6 @@
 import AdminSessionController from '@/actions/App/Http/Controllers/Admin/AdminSessionController';
 import AppLogoIcon from '@/components/app-logo-icon';
+import { EmojiAvatar } from '@/components/emoji/emoji-avatar';
 import { Emoji, EmojiIcon } from '@/components/emoji/emoji-icon';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -38,6 +39,7 @@ interface TopPlayer {
     name: string;
     is_guest: boolean;
     stats: UserStats;
+    avatar: string | null;
 }
 
 interface AdminRoom {
@@ -551,6 +553,11 @@ function Leaderboard({
                         </td>
                         <td className={TD}>
                             <span className="flex min-w-0 items-center gap-2">
+                                <EmojiAvatar
+                                    id={player.id}
+                                    src={player.avatar}
+                                    className="size-7 text-sm"
+                                />
                                 <span className="truncate font-semibold">
                                     {player.name}
                                 </span>
@@ -590,7 +597,7 @@ function BarTable({
     const rows = Object.entries(counts);
     const max = Math.max(1, ...rows.map(([, value]) => value));
 
-    if (rows.length === 0) {
+    if (total === 0) {
         return (
             <Empty>
                 No terms yet. Seed them with{' '}

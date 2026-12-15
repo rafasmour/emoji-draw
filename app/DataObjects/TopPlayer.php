@@ -12,5 +12,6 @@ readonly class TopPlayer
         public string $name,
         public bool $is_guest,
         public UserStats $stats,
+        public ?string $avatar = null,
     ) {}
 }

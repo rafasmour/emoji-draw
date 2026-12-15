@@ -85,6 +85,7 @@ class StatsService implements StatsServiceInterface
                 name: (string) $user->name,
                 is_guest: (bool) $user->is_guest,
                 stats: UserStats::fromArray(is_array($user->getAttribute('stats')) ? $user->getAttribute('stats') : null),
+                avatar: $user->avatar_url,
             ))
             ->values()
             ->all();

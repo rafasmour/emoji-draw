@@ -40,8 +40,8 @@ class AdminOverviewService implements AdminOverviewServiceInterface
             top_by_games: $this->statsService->topPlayers('games', self::TOP_PLAYERS),
             top_by_correct: $this->statsService->topPlayers('correct', self::TOP_PLAYERS),
             terms_total: Term::query()->count(),
-            terms_by_difficulty: $this->countTermsBy('difficulty'),
-            terms_by_category: $this->countTermsBy('category'),
+            terms_by_difficulty: $this->countTermsBy('difficulty', Term::DIFFICULTIES),
+            terms_by_category: $this->countTermsBy('category', Term::CATEGORIES),
             generated_at: now()->toIso8601String(),
         );
     }
@@ -69,21 +69,26 @@ class AdminOverviewService implements AdminOverviewServiceInterface
     }
 
     /**
-     * @return array<string, int> term counts by the given field, most common first
+     * Term counts by the given field: every known value in its usual order (zero when there are
+     * none), then any other stored value alphabetically.
+     *
+     * @param  list<string>  $known
+     * @return array<string, int>
      */
-    private function countTermsBy(string $field): array
+    private function countTermsBy(string $field, array $known): array
     {
         $groups = Term::query()->toBase()->raw(fn (Collection $terms) => $terms->aggregate(
             [
                 ['$group' => ['_id' => '$'.$field, 'count' => ['$sum' => 1]]],
-                ['$sort' => ['count' => -1, '_id' => 1]],
+                ['$sort' => ['_id' => 1]],
             ],
             ['typeMap' => ['root' => 'array', 'document' => 'array']],
         ));
 
-        $counts = [];
+        $counts = array_fill_keys($known, 0);
         foreach ($groups as $group) {
-            $counts[(string) ($group['_id'] ?? 'none') ?: 'none'] = (int) $group['count'];
+            $value = (string) ($group['_id'] ?? '') ?: 'none';
+            $counts[$value] = ($counts[$value] ?? 0) + (int) $group['count'];
         }
 
         return $counts;
