@@ -32,7 +32,7 @@ import {
     leaveRoom,
     startGame,
 } from '@/requests/room/room';
-import { rooms as roomIndex } from '@/routes/room';
+import { invite, rooms as roomIndex } from '@/routes/room';
 import { Room, SharedData } from '@/types';
 import { Head, usePage } from '@inertiajs/react';
 import { useEffect, useState } from 'react';
@@ -340,13 +340,18 @@ function SettingChip({
 
 function RoomCode({ code }: { code: string }) {
     const [, copy] = useClipboard();
-    const [copied, setCopied] = useState(false);
+    const [copied, setCopied] = useState<'code' | 'invite' | null>(null);
 
     useEffect(() => {
         if (!copied) return;
-        const timer = setTimeout(() => setCopied(false), 2000);
+        const timer = setTimeout(() => setCopied(null), 2000);
         return () => clearTimeout(timer);
     }, [copied]);
+
+    const copyInviteLink = async () => {
+        const link = new URL(invite.url(code), window.location.origin).href;
+        setCopied((await copy(link)) ? 'invite' : null);
+    };
 
     return (
         <div className="flex flex-col gap-1.5 md:items-end">
@@ -356,33 +361,47 @@ function RoomCode({ code }: { code: string }) {
             >
                 🎟️ Room code
             </span>
-            <button
-                type="button"
-                aria-describedby="room-code-label"
-                onClick={async () => setCopied(await copy(code))}
-                className="inline-flex max-w-full items-center gap-3 rounded-xl bg-card px-4 py-2.5 text-left surface-sm transition-transform outline-none hover:-translate-y-px focus-visible:ring-[3px] focus-visible:ring-ring/50 active:translate-y-px"
-            >
-                <span className="truncate font-mono text-sm font-semibold">
-                    {code}
-                </span>
-                <span
-                    className={cn(
-                        'inline-flex shrink-0 items-center gap-1 text-xs font-bold',
-                        copied ? 'text-success' : 'text-muted-foreground',
-                    )}
-                    aria-live="polite"
+            <div className="flex max-w-full flex-wrap gap-2 md:justify-end">
+                <button
+                    type="button"
+                    aria-describedby="room-code-label"
+                    onClick={async () =>
+                        setCopied((await copy(code)) ? 'code' : null)
+                    }
+                    className="inline-flex max-w-full items-center gap-3 rounded-xl bg-card px-4 py-2.5 text-left surface-sm transition-transform outline-none hover:-translate-y-px focus-visible:ring-[3px] focus-visible:ring-ring/50 active:translate-y-px"
                 >
-                    {copied ? (
-                        <>
-                            <Emoji>✅</Emoji> Copied
-                        </>
-                    ) : (
-                        <>
-                            <Emoji>📋</Emoji> Copy
-                        </>
-                    )}
-                </span>
-            </button>
+                    <span className="truncate font-mono text-sm font-semibold">
+                        {code}
+                    </span>
+                    <span
+                        className={cn(
+                            'inline-flex shrink-0 items-center gap-1 text-xs font-bold',
+                            copied === 'code'
+                                ? 'text-success'
+                                : 'text-muted-foreground',
+                        )}
+                        aria-live="polite"
+                    >
+                        {copied === 'code' ? (
+                            <>
+                                <Emoji>✅</Emoji> Copied
+                            </>
+                        ) : (
+                            <>
+                                <Emoji>📋</Emoji> Copy
+                            </>
+                        )}
+                    </span>
+                </button>
+                <Button variant="secondary" onClick={copyInviteLink}>
+                    <Emoji>{copied === 'invite' ? '✅' : '📋'}</Emoji>
+                    <span aria-live="polite">
+                        {copied === 'invite'
+                            ? 'Invite link copied'
+                            : 'Copy invite link'}
+                    </span>
+                </Button>
+            </div>
         </div>
     );
 }

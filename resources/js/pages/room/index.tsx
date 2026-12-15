@@ -15,6 +15,7 @@ import {
 } from '@/types';
 import { Head, router, usePage } from '@inertiajs/react';
 import * as React from 'react';
+import { toast } from 'react-toastify';
 
 const breadcrumbs: BreadcrumbItem[] = [
     {
@@ -36,8 +37,13 @@ const parsePlayers = (players: string) => {
 };
 
 export default function RoomIndex() {
-    const { rooms } = usePage<RoomIndexPageProps>().props;
+    const { rooms, flash } = usePage<RoomIndexPageProps>().props;
     const [creating, setCreating] = React.useState(false);
+
+    // E.g. an invite link to a room that is full, gone, or that kicked you.
+    React.useEffect(() => {
+        if (flash.error) toast.error(flash.error);
+    }, [flash.error]);
 
     const createRoom = React.useCallback(() => {
         router.post(

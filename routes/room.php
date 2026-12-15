@@ -23,6 +23,9 @@ Route::prefix('room')->middleware('ensure.authenticated')->group(function () {
     Route::get('/', [GetRoomsController::class, 'index'])->name('room.rooms');
     Route::post('create', [CreateRoomController::class, 'index'])->name('room.create');
     Route::post('join', [RoomEntranceController::class, 'join'])->name('room.join');
+    // Not behind EnsureUserInRoom: following the link is how you get into the room.
+    // Takes the raw id (no {room} binding) so a missing room can redirect with a flash.
+    Route::get('{roomId}/invite', [RoomEntranceController::class, 'invite'])->name('room.invite');
     // TODO: ->middleware('room-auth') using room specific token
     Route::prefix('{room}')->middleware(EnsureUserInRoom::class)->group(function () {
         Route::get('/', [RoomLobbyController::class, 'index'])->name('room.lobby');
