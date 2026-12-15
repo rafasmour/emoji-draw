@@ -79,6 +79,10 @@ export default defineConfig(({ command }) => ({
         host: '0.0.0.0',
         port: 80,
         allowedHosts: true,
+        // Watching agent worktrees' vendor/ (or storage/) exhausts inotify watchers (ENOSPC).
+        watch: {
+            ignored: ['**/.claude/**', '**/vendor/**', '**/storage/**'],
+        },
         hmr: {
             host: process.env.VITE_DEV_URL?.replace(/^https?:\/\//, ''),
             protocol: 'wss',
