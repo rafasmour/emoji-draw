@@ -30,7 +30,7 @@ Ana scores **252** for the turn. Points are rounded down at each step.
 
 ## Features
 
-- Guests get a generated `Guest_XXXXXX` account on first visit; registered users also get profile, password, 2FA and appearance settings (Fortify)
+- Guests get a generated `Guest_XXXXXX` account on first visit; registered users log in with email and password and also get profile, password and appearance settings
 - Emoji canvas with an emoji picker and size control; strokes are validated server-side as emoji
 - Live room chat, player list, scores, countdown and hints over WebSockets
 - Sound effects synthesized in the browser (Web Audio, no audio files) for new turns, correct guesses, the last 10 seconds, game over and players joining; 🔊/🔇 in the lobby and game headers, volume under Settings → Preferences, saved per player (guests too)
