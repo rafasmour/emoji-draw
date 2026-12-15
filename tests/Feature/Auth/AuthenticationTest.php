@@ -61,12 +61,13 @@ class AuthenticationTest extends TestCase
         $response->assertRedirect(route('room.rooms', absolute: false));
     }
 
-    public function test_two_factor_email_verification_and_password_reset_routes_are_gone()
+    public function test_two_factor_verification_reset_and_confirmation_routes_are_gone()
     {
         foreach ([
             'two-factor.login', 'two-factor.show', 'two-factor.enable',
             'verification.notice', 'verification.verify', 'verification.send',
             'password.request', 'password.email', 'password.reset', 'password.store',
+            'password.confirm', 'password.confirm.store', 'password.confirmation',
         ] as $name) {
             $this->assertFalse(Route::has($name), "Route [{$name}] should not exist.");
         }
@@ -78,6 +79,7 @@ class AuthenticationTest extends TestCase
         $this->actingAs($user)->get('/verify-email')->assertNotFound();
         $this->actingAs($user)->get('/settings/two-factor')->assertNotFound();
         $this->actingAs($user)->get('/two-factor-challenge')->assertNotFound();
+        $this->actingAs($user)->get('/user/confirm-password')->assertNotFound();
     }
 
     public function test_users_can_not_authenticate_with_invalid_password()

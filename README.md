@@ -44,7 +44,7 @@ Note: terms are currently picked at random from the whole pool. The room's diffi
 
 ## Tech stack
 
-Laravel 12 (PHP 8.4), Laravel Reverb + Laravel Echo, Inertia 2 + React 19 + TypeScript, Tailwind 4 + shadcn/ui (Radix), MongoDB 8 via `mongodb/laravel-mongodb`, Fortify, Wayfinder, Vite. Docker Compose behind Traefik.
+Laravel 12 (PHP 8.4), Laravel Reverb + Laravel Echo, Inertia 2 + React 19 + TypeScript, Tailwind 4 + shadcn/ui (Radix), MongoDB 8 via `mongodb/laravel-mongodb`, Wayfinder, Vite. Docker Compose behind Traefik.
 
 ## Architecture
 
