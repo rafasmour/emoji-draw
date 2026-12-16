@@ -10,7 +10,7 @@ use Tests\TestCase;
 
 class TermSeederTest extends TestCase
 {
-    /** Legacy idioms kept in their natural five-word form; every other phrase is 1–4 words. */
+    /** Legacy idioms kept in their natural five-word form; every other phrase is 2–4 words. */
     private const FIVE_WORD_LEGACY = [
         'barking up the wrong tree',
         'bull in a china shop',
@@ -39,7 +39,7 @@ class TermSeederTest extends TestCase
     {
         $terms = $this->dataset();
 
-        $this->assertGreaterThanOrEqual(2000, count($terms));
+        $this->assertGreaterThanOrEqual(1600, count($terms));
 
         foreach ($terms as $term) {
             $this->assertSame(['value', 'difficulty', 'category', 'language'], array_keys($term));
@@ -47,8 +47,9 @@ class TermSeederTest extends TestCase
             $this->assertContains($term['difficulty'], Term::DIFFICULTIES, $term['value']);
             $this->assertSame('EN', $term['language']);
 
+            // No single words: most have their own emoji, so the turn would be one emoji.
             if (! in_array($term['value'], self::FIVE_WORD_LEGACY, true)) {
-                $this->assertMatchesRegularExpression('/^[a-z]+( [a-z]+){0,3}$/', $term['value']);
+                $this->assertMatchesRegularExpression('/^[a-z]+( [a-z]+){1,3}$/', $term['value']);
             }
         }
     }
@@ -62,14 +63,14 @@ class TermSeederTest extends TestCase
         $this->assertSame([], $duplicates);
     }
 
-    public function test_dataset_is_roughly_forty_thirty_five_twenty_five_by_difficulty(): void
+    public function test_every_difficulty_has_a_deep_pool(): void
     {
+        // A room plays one difficulty and never repeats a phrase within a game, so each pool needs plenty of phrases.
         $terms = collect($this->dataset());
-        $share = fn (string $difficulty) => $terms->where('difficulty', $difficulty)->count() / $terms->count() * 100;
 
-        $this->assertEqualsWithDelta(40, $share('easy'), 3);
-        $this->assertEqualsWithDelta(35, $share('medium'), 3);
-        $this->assertEqualsWithDelta(25, $share('hard'), 3);
+        foreach (Term::DIFFICULTIES as $difficulty) {
+            $this->assertGreaterThanOrEqual(400, $terms->where('difficulty', $difficulty)->count(), $difficulty);
+        }
     }
 
     public function test_seeder_is_idempotent(): void
@@ -81,7 +82,7 @@ class TermSeederTest extends TestCase
 
         $this->assertSame(count($this->dataset()), $count);
         $this->assertSame($count, Term::query()->count());
-        $this->assertGreaterThanOrEqual(2000, $count);
+        $this->assertGreaterThanOrEqual(1600, $count);
     }
 
     public function test_seeder_replaces_legacy_terms_and_drops_phrases_removed_from_the_dataset(): void
@@ -89,8 +90,9 @@ class TermSeederTest extends TestCase
         // Rows from the old inline seeder had no language, used the old categories and could be seeded twice.
         Term::create(['value' => 'night owl', 'difficulty' => 'medium', 'category' => 'animals']);
         Term::create(['value' => 'night owl', 'difficulty' => 'medium', 'category' => 'animals']);
-        Term::create(['value' => 'sun burn', 'difficulty' => 'easy', 'category' => 'nature']);
-        Term::create(['value' => 'retired phrase', 'difficulty' => 'easy', 'category' => 'misc', 'language' => 'EN']);
+        Term::create(['value' => 'let the cat out of the bag', 'difficulty' => 'hard', 'category' => 'animals']);
+        // Seeded by an earlier deploy, since dropped from the dataset (single words are gone).
+        Term::create(['value' => 'sunburn', 'difficulty' => 'easy', 'category' => 'nature', 'language' => 'EN']);
         Term::create(['value' => 'κουκουβάγια', 'difficulty' => 'easy', 'category' => 'animals', 'language' => 'GR']);
 
         $this->seed(TermSeeder::class);
@@ -100,9 +102,9 @@ class TermSeederTest extends TestCase
         $this->assertSame('EN', $nightOwl->first()->language);
         $this->assertSame('idioms', $nightOwl->first()->category);
 
-        $this->assertFalse(Term::query()->where('value', 'sun burn')->exists());
-        $this->assertTrue(Term::query()->where('value', 'sunburn')->exists());
-        $this->assertFalse(Term::query()->where('value', 'retired phrase')->exists());
+        $this->assertFalse(Term::query()->where('value', 'let the cat out of the bag')->exists());
+        $this->assertTrue(Term::query()->where('value', 'cat out of the bag')->exists());
+        $this->assertFalse(Term::query()->where('value', 'sunburn')->exists());
         $this->assertTrue(Term::query()->where('language', 'GR')->exists());
         $this->assertSame(count($this->dataset()) + 1, Term::query()->count());
     }

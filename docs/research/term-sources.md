@@ -111,7 +111,7 @@ commonness or spark ideas.
 
 Pipeline suggestion for step 2:
 
-1. Normalise every entry: lowercase, ASCII letters and spaces only, 1-4 words.
+1. Normalise every entry: lowercase, ASCII letters and spaces only, 2-4 words (a single word usually has its own emoji, so the turn would be one emoji).
 2. Drop anything that matches either blocklist, plus brand and real-person names. scribble.rs and Wiktionary are the noisy ones.
 3. Score commonness by how many lists an entry appears in.
 4. Score depictability by Emojibase coverage (`tools/coverage.py` logic), then hand-curate.
@@ -245,3 +245,24 @@ shop", "cat out of the bag").
 | sports | 70 | 47 | 29 | 146 | 31 |
 | **Total** | **898** | **754** | **536** | **2,188** | **441** |
 | Share | 41.0% | 34.5% | 24.5% | | 20.2% |
+
+Single words were dropped afterwards (#103): most have their own emoji, so the artist placed one emoji and the turn
+was over. That removed 532 phrases (490 easy, 37 medium, 5 hard), among them the 13 respelled seeder compounds and the
+QuickDraw nouns from step 4, and left 1,656:
+
+| Category | Easy | Medium | Hard | Total | Creative |
+|---|---:|---:|---:|---:|---:|
+| activities | 10 | 71 | 27 | 108 | 32 |
+| animals | 54 | 76 | 51 | 181 | 54 |
+| entertainment | 44 | 52 | 24 | 120 | 22 |
+| fantasy | 30 | 43 | 45 | 118 | 47 |
+| food | 78 | 76 | 31 | 185 | 63 |
+| idioms | 0 | 134 | 161 | 295 | 0 |
+| misc | 10 | 21 | 26 | 57 | 27 |
+| nature | 46 | 58 | 35 | 139 | 45 |
+| objects | 65 | 66 | 32 | 163 | 52 |
+| people | 19 | 39 | 35 | 93 | 33 |
+| places | 30 | 37 | 35 | 102 | 35 |
+| sports | 22 | 44 | 29 | 95 | 31 |
+| **Total** | **408** | **717** | **531** | **1,656** | **441** |
+| Share | 24.6% | 43.3% | 32.1% | | 26.6% |
