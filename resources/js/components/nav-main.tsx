@@ -1,3 +1,4 @@
+import { Emoji } from '@/components/emoji/emoji-icon';
 import {
     SidebarGroup,
     SidebarGroupLabel,
@@ -12,7 +13,7 @@ export function NavMain({ items = [] }: { items: NavItem[] }) {
     const page = usePage();
     return (
         <SidebarGroup className="px-2 py-0">
-            <SidebarGroupLabel>Platform</SidebarGroupLabel>
+            <SidebarGroupLabel>Play</SidebarGroupLabel>
             <SidebarMenu>
                 {items.map((item) => (
                     <SidebarMenuItem key={item.title}>
@@ -26,7 +27,7 @@ export function NavMain({ items = [] }: { items: NavItem[] }) {
                             tooltip={{ children: item.title }}
                         >
                             <Link href={item.href} prefetch>
-                                {item.icon && <item.icon />}
+                                {item.emoji && <Emoji>{item.emoji}</Emoji>}
                                 <span>{item.title}</span>
                             </Link>
                         </SidebarMenuButton>

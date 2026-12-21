@@ -8,6 +8,17 @@ export interface RoomUserPayload {
     correct_guesses: number;
     guessed: boolean;
     room_token: string | null;
+    avatar?: string | null;
+}
+
+export interface RoomSettingsPayload {
+    difficulty: 'easy' | 'medium' | 'hard';
+    public: boolean;
+    cap: number;
+    rounds: number;
+    categories: string[];
+    language: string;
+    timeLimit: number;
 }
 
 export interface EventPayloads {
@@ -15,6 +26,7 @@ export interface EventPayloads {
         event: 'ArtistTermAssigned';
         term: string;
         round: number;
+        turn: number;
     };
     CanvasStroke: {
         stroke: { x: number; y: number; size: number; emoji: string };
@@ -31,6 +43,10 @@ export interface EventPayloads {
     ClearChat: {
         event: 'ClearChat';
     };
+    CloseGuess: {
+        event: 'CloseGuess';
+        guess: string;
+    };
     CorrectGuess: {
         event: 'CorrectGuess';
         user_id: string;
@@ -46,14 +62,18 @@ export interface EventPayloads {
     GameOver: {
         event: 'GameOver';
         users: Array<{ id: string; name: string; score: number }>;
+        last_term: string | null;
     };
     Join: {
         event: 'Join';
         user: RoomUserPayload;
+        /** Updated turn count of the current round; null outside a game. */
+        turns_in_round: number | null;
     };
     Leave: {
         event: 'Leave';
         user_id: string;
+        turns_in_round: number | null;
     };
     OwnerLeave: {
         event: 'OwnerLeave';
@@ -63,14 +83,20 @@ export interface EventPayloads {
         event: 'PlayerKicked';
         user_id: string;
         message: string;
+        turns_in_round: number | null;
+    };
+    PlayerUpdated: {
+        event: 'PlayerUpdated';
+        user_id: string;
+        name: string;
+        avatar: string | null;
     };
     RoomDestroyed: {
         event: 'RoomDestroyed';
     };
-    RoomPublicChanged: {
-        event: 'RoomPublicChanged';
-        public: boolean;
-        message: string;
+    RoomSettingsUpdated: {
+        event: 'RoomSettingsUpdated';
+        settings: RoomSettingsPayload;
     };
     StartGame: {
         event: 'StartGame';
@@ -85,8 +111,16 @@ export interface EventPayloads {
     StartRound: {
         event: 'StartRound';
         artist_id: string;
+        /** Seconds until the turn ends, get-ready intro included. */
         time: string;
+        /** Seconds until drawing and guessing open. */
+        starts_in: number;
         round: number;
+        /** Game-wide turn counter, matches ArtistTermAssigned.turn. */
+        turn: number;
+        /** 0-based position of this turn within the round. */
+        turn_in_round: number;
+        turns_in_round: number;
         initial_hint: string;
         previous_term: string | null;
     };

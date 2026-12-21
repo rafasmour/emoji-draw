@@ -37,6 +37,7 @@ class RoomService implements RoomServiceInterface
                     'guesses' => 0,
                     'correct_guesses' => 0,
                     'guessed' => false,
+                    'avatar' => $owner->avatar_url,
                 ],
             ],
             'settings' => [
@@ -46,7 +47,7 @@ class RoomService implements RoomServiceInterface
                 'difficulty' => 'easy',
                 'language' => 'EN',
                 'timeLimit' => 60,
-                'rounds' => 5,
+                'rounds' => 3,
             ],
             'chat' => [],
             'canvas' => [],

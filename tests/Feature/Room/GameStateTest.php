@@ -5,6 +5,7 @@ namespace Tests\Feature\Room;
 use App\DataObjects\RoomSettings;
 use App\DataObjects\RoomStatus;
 use App\Events\CorrectGuess;
+use App\Events\StopGame;
 use App\Events\StopRound;
 use App\Http\Contracts\GameActionServiceInterface;
 use App\Http\Contracts\GameServiceInterface;
@@ -179,7 +180,8 @@ class GameStateTest extends TestCase
         $this->assertSame(600, $guesserStats->score);
         $this->assertSame(1, $guesserStats->correct_guesses);
         $this->assertTrue($guesserStats->guessed);
-        $this->assertSame(300, $artistStats->score);
+        // One guesser in the turn, so the artist earns that guesser's points.
+        $this->assertSame(600, $artistStats->score);
         $this->assertSame(1, $room->status->guesses);
         $this->assertCount(1, $room->chat);
         $this->assertSame('Guessed Correctly!', $room->chat->last()->message);
@@ -262,7 +264,8 @@ class GameStateTest extends TestCase
         $secondScore = $room->users->firstWhere('id', $secondGuesser->id)->score;
 
         $this->assertSame(600, $firstScore);
-        $this->assertSame(500, $secondScore);
+        // Second guesser: no bonus and 10% off for guessing after someone.
+        $this->assertSame(450, $secondScore);
     }
 
     public function test_repeat_guess_returns_forbidden_without_extra_mutation(): void
@@ -334,14 +337,14 @@ class GameStateTest extends TestCase
         $room = $this->createGameRoom(
             $owner,
             [$other],
-            new RoomStatus(started: true, round: 2, time: '2099-01-01 00:00:00', term: 'cat', guesses: 0),
+            new RoomStatus(started: true, round: 0, time: '2099-01-01 00:00:00', term: 'cat', guesses: 0, turn: 2),
         );
 
-        $job = new RoundHandler($room, forRound: 1);
+        $job = new RoundHandler($room, forTurn: 1);
         $job->handle(app(GameServiceInterface::class));
 
         $room = $this->reloadRoom($room);
-        $this->assertSame(2, $room->status->round);
+        $this->assertSame(2, $room->status->turn);
         Queue::assertNothingPushed();
     }
 
@@ -356,7 +359,7 @@ class GameStateTest extends TestCase
             new RoomStatus(started: false, round: 0, time: '0', term: '', guesses: 0),
         );
 
-        $job = new RoundHandler($room, forRound: 0, forRoundEndsAt: '2026-01-01 00:01:00');
+        $job = new RoundHandler($room, forTurn: 0, forTurnEndsAt: '2026-01-01 00:01:00');
         $job->handle(app(GameServiceInterface::class));
 
         $room = $this->reloadRoom($room);
@@ -376,7 +379,7 @@ class GameStateTest extends TestCase
             new RoomStatus(started: true, round: 0, time: '2026-01-01 00:02:00', term: 'apple', guesses: 0),
         );
 
-        $job = new RoundHandler($room, forRound: 0, forRoundEndsAt: '2026-01-01 00:01:00');
+        $job = new RoundHandler($room, forTurn: 0, forTurnEndsAt: '2026-01-01 00:01:00');
         $job->handle(app(GameServiceInterface::class));
 
         $room = $this->reloadRoom($room);
@@ -396,5 +399,68 @@ class GameStateTest extends TestCase
         $this->assertCount(1, $channels);
         $this->assertInstanceOf(PrivateChannel::class, $channels[0]);
         $this->assertSame("private-room.{$room->id}", $channels[0]->name);
+    }
+
+    public function test_owner_can_stop_the_game_from_the_stop_endpoint(): void
+    {
+        Event::fake([StopGame::class]);
+        $owner = User::factory()->create();
+        $other = User::factory()->create();
+        $room = $this->createGameRoom($owner, [$other]);
+
+        $this
+            ->actingAs($owner)
+            ->postJson(route('room.stop', $room))
+            ->assertOk();
+
+        $room = $this->reloadRoom($room);
+        $this->assertFalse($room->status->started);
+        $this->assertNull($room->artist);
+        $this->assertSame('stopped game', $room->chat->last()->message);
+        Event::assertDispatched(StopGame::class, 1);
+    }
+
+    public function test_non_owner_cannot_stop_the_game(): void
+    {
+        Event::fake([StopGame::class]);
+        $owner = User::factory()->create();
+        $other = User::factory()->create();
+        $room = $this->createGameRoom($owner, [$other]);
+
+        $this
+            ->actingAs($other)
+            ->postJson(route('room.stop', $room))
+            ->assertForbidden();
+
+        $room = $this->reloadRoom($room);
+        $this->assertTrue($room->status->started);
+        $this->assertSame($owner->id, $room->artist);
+        Event::assertNotDispatched(StopGame::class);
+    }
+
+    public function test_new_owner_can_stop_the_game_after_an_ownership_change(): void
+    {
+        Event::fake([StopGame::class]);
+        $owner = User::factory()->create();
+        $other = User::factory()->create();
+        $room = $this->createGameRoom($owner, [$other]);
+
+        $this
+            ->actingAs($owner)
+            ->patchJson(route('room.change.owner', $room), ['user_id' => $other->id])
+            ->assertOk();
+
+        $this
+            ->actingAs($owner)
+            ->postJson(route('room.stop', $room))
+            ->assertForbidden();
+
+        $this
+            ->actingAs($other)
+            ->postJson(route('room.stop', $room))
+            ->assertOk();
+
+        $this->assertFalse($this->reloadRoom($room)->status->started);
+        Event::assertDispatched(StopGame::class, 1);
     }
 }

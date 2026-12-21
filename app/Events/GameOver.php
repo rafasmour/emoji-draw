@@ -20,9 +20,14 @@ class GameOver implements ShouldBroadcastNow
     /** @var array<int, array{id: string, name: string, score: int}> */
     public array $users;
 
+    /** The phrase from the final round, so clients can reveal it. */
+    public ?string $last_term;
+
     public function __construct(
         private Room $room,
+        ?string $lastTerm = null,
     ) {
+        $this->last_term = $lastTerm;
         $this->users = $room->users
             ->sortByDesc('score')
             ->map(fn (RoomUser $u) => ['id' => $u->id, 'name' => $u->name, 'score' => $u->score])

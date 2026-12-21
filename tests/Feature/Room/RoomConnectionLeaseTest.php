@@ -7,6 +7,8 @@ use App\DataObjects\RoomStatus;
 use App\Http\Contracts\RoomConnectionLeaseServiceInterface;
 use App\Models\Room;
 use App\Models\User;
+use Illuminate\Console\Scheduling\Event as ScheduledEvent;
+use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\Cache;
 use Tests\TestCase;
 
@@ -191,5 +193,17 @@ class RoomConnectionLeaseTest extends TestCase
         $this->artisan('rooms:prune-disconnected')->assertExitCode(0);
 
         $this->assertNull($this->reloadRoom($room));
+    }
+
+    public function test_prune_command_runs_every_fifteen_seconds(): void
+    {
+        $event = collect(app(Schedule::class)->events())
+            ->first(fn (ScheduledEvent $event): bool => str_contains((string) $event->command, 'rooms:prune-disconnected'));
+
+        $this->assertNotNull($event, 'rooms:prune-disconnected is not scheduled.');
+        $this->assertSame('* * * * *', $event->expression);
+        $this->assertSame(15, $event->repeatSeconds);
+        // A closed tab stops heartbeating, goes stale after the grace period and is pruned on the next run.
+        $this->assertLessThanOrEqual(45, config('room.disconnect_grace_seconds') + $event->repeatSeconds);
     }
 }

@@ -24,7 +24,9 @@ export default function Appearance() {
                 <div className="space-y-6">
                     <HeadingSmall
                         title="Appearance settings"
-                        description="Update your account's appearance settings"
+                        description="Pick light, dark, or match your device"
+                        emoji="🎨"
+                        tone="tangerine"
                     />
                     <AppearanceTabs />
                 </div>

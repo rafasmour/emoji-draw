@@ -2,7 +2,6 @@
 
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Support\Facades\Schema;
-use MongoDB\Laravel\Schema\Blueprint;
 
 return new class extends Migration
 {
@@ -10,20 +9,15 @@ return new class extends Migration
 
     /**
      * Run the migrations.
+     *
+     * The MongoDB cache store and its locks key documents by `_id` and keep the expiry in `expires_at`,
+     * so there is no `key` field to index: a unique index on it rejects the second entry (key: null).
+     * The expiry TTL indexes are added by 2026_12_15_100000_drop_key_indexes_from_cache_collections.
      */
     public function up(): void
     {
-        Schema::create('cache', function (Blueprint $table) {
-            $table->string('key')->primary();
-            $table->mediumText('value');
-            $table->integer('expiration');
-        });
-
-        Schema::create('cache_locks', function (Blueprint $table) {
-            $table->string('key')->primary();
-            $table->string('owner');
-            $table->integer('expiration');
-        });
+        Schema::create('cache');
+        Schema::create('cache_locks');
     }
 
     /**

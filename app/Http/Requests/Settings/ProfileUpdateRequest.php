@@ -16,8 +16,14 @@ class ProfileUpdateRequest extends FormRequest
      */
     public function rules(): array
     {
+        $name = ['name' => ['required', 'string', 'max:255']];
+
+        if ($this->user()->is_guest) {
+            return $name;
+        }
+
         return [
-            'name' => ['required', 'string', 'max:255'],
+            ...$name,
 
             'email' => [
                 'required',

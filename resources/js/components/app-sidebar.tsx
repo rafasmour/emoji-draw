@@ -10,23 +10,35 @@ import {
     SidebarMenuButton,
     SidebarMenuItem,
 } from '@/components/ui/sidebar';
+import { show as profile } from '@/routes/profile';
 import { rooms as roomsIndex } from '@/routes/room';
-import { type NavItem } from '@/types';
-import { Link } from '@inertiajs/react';
-import { BookOpen, DoorOpen, Folder, LayoutGrid } from 'lucide-react';
+import { type NavItem, type SharedData } from '@/types';
+import { Link, usePage } from '@inertiajs/react';
 import AppLogo from './app-logo';
-
-const mainNavItems: NavItem[] = [
-    {
-        title: 'Rooms',
-        href: roomsIndex().url,
-        icon: DoorOpen,
-    },
-];
 
 const footerNavItems: NavItem[] = [];
 
 export function AppSidebar() {
+    const { auth } = usePage<SharedData>().props;
+
+    const mainNavItems: NavItem[] = [
+        {
+            title: 'Rooms',
+            href: roomsIndex().url,
+            emoji: '🏠',
+        },
+        // The profile shows game stats, so it sits with the game navigation rather than in the account menu.
+        ...(auth.user
+            ? [
+                  {
+                      title: 'My profile',
+                      href: profile(String(auth.user.id)).url,
+                      emoji: '👤',
+                  },
+              ]
+            : []),
+    ];
+
     return (
         <Sidebar collapsible="icon" variant="inset">
             <SidebarHeader>

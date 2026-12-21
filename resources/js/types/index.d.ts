@@ -1,5 +1,5 @@
+import { RoomSettingsPayload } from '@/types/events';
 import { InertiaLinkProps } from '@inertiajs/react';
-import { LucideIcon } from 'lucide-react';
 import React from 'react';
 
 export interface Auth {
@@ -19,7 +19,7 @@ export interface NavGroup {
 export interface NavItem {
     title: string;
     href: NonNullable<InertiaLinkProps['href']>;
-    icon?: LucideIcon | null;
+    emoji?: string | null;
     isActive?: boolean;
 }
 
@@ -27,9 +27,14 @@ export interface SharedData {
     name: string;
     quote: { message: string; author: string };
     auth: Auth;
+    flash: {
+        error: string | null;
+    };
     roomConnection: {
         heartbeatIntervalSeconds: number;
     };
+    /** Sound settings; volume is 0-100. */
+    preferences: { volume: number; mute: boolean };
     sidebarOpen: boolean;
     [key: string]: unknown;
 }
@@ -38,9 +43,9 @@ export interface User {
     id: number;
     name: string;
     email: string;
-    avatar?: string;
-    email_verified_at: string | null;
-    two_factor_enabled?: boolean;
+    /** Storage path of the profile picture; render `avatar_url`. */
+    avatar?: string | null;
+    avatar_url?: string | null;
     is_guest?: boolean;
     created_at: string;
     updated_at: string;
@@ -57,6 +62,7 @@ export interface Room {
         guesses: number;
         correct_guesses: number;
         guessed: boolean;
+        avatar?: string | null;
     }>;
     chat: Array<{
         user_id: string;
@@ -65,8 +71,14 @@ export interface Room {
     }>;
     status: {
         round: number;
+        turn: number;
+        turn_in_round: number;
+        turns_in_round: number;
         time: number;
+        /** Seconds until drawing and guessing open (get-ready intro). */
+        starts_in: number;
         term: string | null;
+        hint?: string | null;
     };
     canvas: Array<{
         x: number;
@@ -74,14 +86,7 @@ export interface Room {
         size: number;
         emoji: string;
     }>;
-    settings: {
-        cap: number;
-        password: string;
-        public: boolean;
-        timeLimit: number;
-        rounds: number;
-        [key: string]: unknown;
-    };
+    settings: RoomSettingsPayload;
     owner: string;
     artist: string;
     created_at: string;

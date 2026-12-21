@@ -18,7 +18,6 @@ class UserSeeder extends Seeder
             [
                 'name' => 'Test 1',
                 'password' => Hash::make('password'),
-                'email_verified_at' => now(),
             ]
         );
         User::firstOrCreate(
@@ -26,7 +25,6 @@ class UserSeeder extends Seeder
             [
                 'name' => 'Test 2',
                 'password' => Hash::make('password'),
-                'email_verified_at' => now(),
             ]
         );
         User::firstOrCreate(
@@ -34,7 +32,6 @@ class UserSeeder extends Seeder
             [
                 'name' => 'Test 3',
                 'password' => Hash::make('password'),
-                'email_verified_at' => now(),
             ]
         );
     }

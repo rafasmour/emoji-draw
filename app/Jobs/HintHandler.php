@@ -17,7 +17,7 @@ class HintHandler implements ShouldQueue
 
     public function __construct(
         private Room $room,
-        private int $forRound,
+        private int $forTurn,
         private int $hintsRevealed = 0,
     ) {}
 
@@ -25,7 +25,7 @@ class HintHandler implements ShouldQueue
     {
         $this->room->refresh();
 
-        if ($this->room->status->round !== $this->forRound) {
+        if (! $this->room->status->started || $this->room->status->turn !== $this->forTurn) {
             $this->delete();
 
             return;
@@ -33,14 +33,18 @@ class HintHandler implements ShouldQueue
 
         $term = $this->room->status->term;
         $nextRevealed = $this->hintsRevealed + 1;
-        $hint = $this->buildHint($term, $nextRevealed);
+        $maxReveals = $this->maxHintReveals($term);
 
-        broadcast(new RevealHint($this->room, $hint));
+        if ($nextRevealed > $maxReveals) {
+            $this->delete();
 
-        $letterCount = mb_strlen(str_replace(' ', '', $term));
+            return;
+        }
 
-        if ($nextRevealed < $letterCount) {
-            HintHandler::dispatch($this->room, $this->forRound, $nextRevealed)
+        broadcast(new RevealHint($this->room, $this->buildHint($term, $nextRevealed)));
+
+        if ($nextRevealed < $maxReveals) {
+            HintHandler::dispatch($this->room, $this->forTurn, $nextRevealed)
                 ->delay(now()->addSeconds(self::HINT_INTERVAL_SECONDS));
         }
     }

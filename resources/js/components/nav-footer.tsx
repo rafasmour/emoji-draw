@@ -1,4 +1,4 @@
-import { Icon } from '@/components/icon';
+import { Emoji } from '@/components/emoji/emoji-icon';
 import {
     SidebarGroup,
     SidebarGroupContent,
@@ -27,7 +27,7 @@ export function NavFooter({
                         <SidebarMenuItem key={item.title}>
                             <SidebarMenuButton
                                 asChild
-                                className="text-neutral-600 hover:text-neutral-800 dark:text-neutral-300 dark:hover:text-neutral-100"
+                                className="text-muted-foreground hover:text-foreground"
                             >
                                 <a
                                     href={
@@ -38,12 +38,7 @@ export function NavFooter({
                                     target="_blank"
                                     rel="noopener noreferrer"
                                 >
-                                    {item.icon && (
-                                        <Icon
-                                            iconNode={item.icon}
-                                            className="h-5 w-5"
-                                        />
-                                    )}
+                                    {item.emoji && <Emoji>{item.emoji}</Emoji>}
                                     <span>{item.title}</span>
                                 </a>
                             </SidebarMenuButton>

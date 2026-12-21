@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Settings;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -12,31 +13,31 @@ class PreferencesController extends Controller
 {
     public function edit(Request $request): Response
     {
-        $user = $request->user();
-        $preferences = $user->preferences;
-
         return Inertia::render('settings/preferences', [
-            'preferences' => [
-                'volume' => $preferences['volume'],
-                'mute' => $preferences['mute'],
-            ],
+            'preferences' => $request->user()->soundPreferences(),
         ]);
     }
 
-    public function update(Request $request): JsonResponse
+    public function update(Request $request): JsonResponse|RedirectResponse
     {
-        $validator = $request->validate([
-            'volume' => ['required', 'numeric', 'min:0', 'max:100'],
-            'mute' => ['required', 'boolean'],
+        $validated = $request->validate([
+            'volume' => ['required_without:mute', 'integer', 'min:0', 'max:100'],
+            'mute' => ['required_without:volume', 'boolean'],
         ]);
 
-        $request->user()->update([
+        $user = $request->user();
+        $current = $user->soundPreferences();
+        $user->update([
             'preferences' => [
-                'volume' => $validator['volume'],
-                'mute' => $validator['mute'],
+                'volume' => (int) ($validated['volume'] ?? $current['volume']),
+                'mute' => (bool) ($validated['mute'] ?? $current['mute']),
             ],
         ]);
 
-        return response()->json(['message' => 'Preferences updated successfully']);
+        if ($request->expectsJson()) {
+            return response()->json(['preferences' => $user->soundPreferences()]);
+        }
+
+        return back();
     }
 }

@@ -1,4 +1,6 @@
+import { settings as updateSettingsRoute } from '@/routes/room/update';
 import { Room } from '@/types';
+import { RoomSettingsPayload } from '@/types/events';
 import { router } from '@inertiajs/react';
 import axios from 'axios';
 import { toast } from 'react-toastify';
@@ -11,14 +13,6 @@ const api = axios.create({
 
 const leavingRoomIds = new Set<string>();
 
-const getCsrfToken = (): string =>
-    decodeURIComponent(
-        document.cookie
-            .split('; ')
-            .find((row) => row.startsWith('XSRF-TOKEN='))
-            ?.split('=')[1] ?? '',
-    );
-
 const navigate = (url: string) => router.visit(url);
 
 const handleError = (error: unknown) => {
@@ -28,9 +22,9 @@ const handleError = (error: unknown) => {
 
 export const leaveRoom = async (
     roomId: string,
-    options: { shouldRedirect?: boolean; useBeacon?: boolean } = {},
+    options: { shouldRedirect?: boolean } = {},
 ) => {
-    const { shouldRedirect = true, useBeacon = false } = options;
+    const { shouldRedirect = true } = options;
 
     if (leavingRoomIds.has(roomId)) {
         return;
@@ -39,21 +33,16 @@ export const leaveRoom = async (
     leavingRoomIds.add(roomId);
 
     try {
-        if (useBeacon) {
-            const url = `/room/${roomId}/leave`;
-            const token = getCsrfToken();
-            const data = new FormData();
-            data.append('_token', token);
-            navigator.sendBeacon(url, data);
-            return;
-        }
         const res = await api.post(`/room/${roomId}/leave`);
+        // router.visit fires Inertia's `before` event synchronously, so the
+        // useRoomLeave listener still sees this leave as in flight.
         if (shouldRedirect) {
             navigate(res.data.redirect);
         }
     } catch (error) {
-        leavingRoomIds.delete(roomId);
         handleError(error);
+    } finally {
+        leavingRoomIds.delete(roomId);
     }
 };
 
@@ -75,12 +64,34 @@ export const startGame = async (roomId: string) => {
     }
 };
 
+// Everyone, the owner included, is sent to the lobby by the StopGame event.
+export const stopGame = async (roomId: string) => {
+    try {
+        await api.post(`/room/${roomId}/stop`);
+    } catch (error) {
+        handleError(error);
+    }
+};
+
 export const joinRoom = async (roomId: string) => {
     try {
         const res = await api.post('/room/join', { room_id: roomId });
         navigate(res.data.redirect);
     } catch (error) {
         handleError(error);
+    }
+};
+
+export const updateRoomSettings = async (
+    roomId: string,
+    settings: Partial<RoomSettingsPayload>,
+): Promise<RoomSettingsPayload | null> => {
+    try {
+        const res = await api.patch(updateSettingsRoute(roomId).url, settings);
+        return res.data.settings;
+    } catch (error) {
+        handleError(error);
+        return null;
     }
 };
 

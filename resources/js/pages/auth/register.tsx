@@ -1,8 +1,8 @@
 import RegisteredUserController from '@/actions/App/Http/Controllers/Auth/RegisteredUserController';
 import { login } from '@/routes';
 import { Form, Head } from '@inertiajs/react';
-import { LoaderCircle } from 'lucide-react';
 
+import { EmojiSpinner } from '@/components/emoji/emoji-icon';
 import InputError from '@/components/input-error';
 import TextLink from '@/components/text-link';
 import { Button } from '@/components/ui/button';
@@ -10,9 +10,16 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import AuthLayout from '@/layouts/auth-layout';
 
-export default function Register() {
+export default function Register({
+    defaultName,
+}: {
+    /** The guest's chosen nickname, if any. */
+    defaultName?: string | null;
+}) {
     return (
         <AuthLayout
+            emoji="✍️"
+            tone="sun"
             title="Create an account"
             description="Enter your details below to create your account"
         >
@@ -36,6 +43,7 @@ export default function Register() {
                                     tabIndex={1}
                                     autoComplete="name"
                                     name="name"
+                                    defaultValue={defaultName ?? undefined}
                                     placeholder="Full name"
                                 />
                                 <InputError
@@ -96,9 +104,7 @@ export default function Register() {
                                 tabIndex={5}
                                 data-test="register-user-button"
                             >
-                                {processing && (
-                                    <LoaderCircle className="h-4 w-4 animate-spin" />
-                                )}
+                                {processing && <EmojiSpinner />}
                                 Create account
                             </Button>
                         </div>

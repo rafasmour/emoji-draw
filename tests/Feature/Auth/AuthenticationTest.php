@@ -5,7 +5,8 @@ namespace Tests\Feature\Auth;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\RateLimiter;
-use Laravel\Fortify\Features;
+use Illuminate\Support\Facades\Route;
+use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
 class AuthenticationTest extends TestCase
@@ -32,17 +33,17 @@ class AuthenticationTest extends TestCase
         $response->assertRedirect(route('room.rooms', absolute: false));
     }
 
-    public function test_users_with_two_factor_enabled_are_redirected_to_two_factor_challenge()
+    public function test_login_screen_does_not_offer_password_reset()
     {
-        if (! Features::canManageTwoFactorAuthentication()) {
-            $this->markTestSkipped('Two-factor authentication is not enabled.');
-        }
+        $this->get(route('login'))
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('auth/login')
+                ->missing('canResetPassword')
+            );
+    }
 
-        Features::twoFactorAuthentication([
-            'confirm' => true,
-            'confirmPassword' => true,
-        ]);
-
+    public function test_users_with_leftover_two_factor_columns_log_in_directly()
+    {
         $user = User::factory()->create();
 
         $user->forceFill([
@@ -51,14 +52,34 @@ class AuthenticationTest extends TestCase
             'two_factor_confirmed_at' => now(),
         ])->save();
 
-        $response = $this->post(route('login'), [
+        $response = $this->post(route('login.store'), [
             'email' => $user->email,
             'password' => 'password',
         ]);
 
-        $response->assertRedirect(route('two-factor.login'));
-        $response->assertSessionHas('login.id', $user->id);
-        $this->assertGuest();
+        $this->assertAuthenticatedAs($user);
+        $response->assertRedirect(route('room.rooms', absolute: false));
+    }
+
+    public function test_two_factor_verification_reset_and_confirmation_routes_are_gone()
+    {
+        foreach ([
+            'two-factor.login', 'two-factor.show', 'two-factor.enable',
+            'verification.notice', 'verification.verify', 'verification.send',
+            'password.request', 'password.email', 'password.reset', 'password.store',
+            'password.confirm', 'password.confirm.store', 'password.confirmation',
+        ] as $name) {
+            $this->assertFalse(Route::has($name), "Route [{$name}] should not exist.");
+        }
+
+        $user = User::factory()->create();
+
+        $this->get('/forgot-password')->assertNotFound();
+        $this->get('/reset-password/some-token')->assertNotFound();
+        $this->actingAs($user)->get('/verify-email')->assertNotFound();
+        $this->actingAs($user)->get('/settings/two-factor')->assertNotFound();
+        $this->actingAs($user)->get('/two-factor-challenge')->assertNotFound();
+        $this->actingAs($user)->get('/user/confirm-password')->assertNotFound();
     }
 
     public function test_users_can_not_authenticate_with_invalid_password()

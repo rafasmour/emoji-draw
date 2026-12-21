@@ -1,243 +1,227 @@
-import { Avatar, AvatarFallback } from '@/components/ui/avatar';
-import { Badge } from '@/components/ui/badge';
+import { EmojiAvatar } from '@/components/emoji/emoji-avatar';
+import { Emoji, EmojiIcon } from '@/components/emoji/emoji-icon';
 import { Button } from '@/components/ui/button';
-import {
-    Card,
-    CardContent,
-    CardDescription,
-    CardHeader,
-    CardTitle,
-} from '@/components/ui/card';
-import { Separator } from '@/components/ui/separator';
 import {
     Tooltip,
     TooltipContent,
     TooltipTrigger,
 } from '@/components/ui/tooltip';
-import { useSocket } from '@/connection/echo';
 import { cn } from '@/lib/utils';
 import { changeOwner, kickPlayer } from '@/requests/room/room';
 import { Room } from '@/types';
-import { CircleX, CrownIcon } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
-import { toast } from 'react-toastify';
 
 export interface RoomUsersProps {
     roomId: string;
-    defaultUsers: Room['users'];
-    className?: string;
+    users: Room['users'];
+    flashes: Record<string, number>;
     owner: string;
     artist?: string;
     currentUserId: string;
-    showScore?: boolean;
+    /** Horizontal strip of chips for small screens. */
+    compact?: boolean;
+    className?: string;
 }
 
 export function RoomUsers({
     roomId,
-    defaultUsers,
+    users,
+    flashes,
     owner,
-    className,
-    currentUserId,
     artist,
-    showScore = true,
+    currentUserId,
+    compact = false,
+    className,
 }: RoomUsersProps) {
-    const [users, setUsers] = useState<Room['users']>(defaultUsers);
-    const [scoreFlashes, setScoreFlashes] = useState<Record<string, number>>(
-        {},
-    );
-    const scoreFlashTimers = useRef<
-        Record<string, ReturnType<typeof setTimeout>>
-    >({});
     const isOwner = owner === currentUserId;
+    const ranked = [...users].sort((a, b) => (b.score ?? 0) - (a.score ?? 0));
 
-    const { listen: listenJoin } = useSocket(`room.${roomId}`, 'Join', (e) => {
-        setUsers((prev) => [...prev, e.user]);
-    });
-    const { listen: listenLeave } = useSocket(
-        `room.${roomId}`,
-        'Leave',
-        (e) => {
-            setUsers((prev) => prev.filter((user) => user.id !== e.user_id));
-        },
-    );
-    const { listen: listenKick } = useSocket(
-        `room.${roomId}`,
-        'PlayerKicked',
-        (e) => {
-            if (e.user_id === currentUserId) {
-                toast.error(e.message ?? 'You were kicked from the room.');
-                window.location.reload();
-            }
-            setUsers((prev) => prev.filter((user) => user.id !== e.user_id));
-        },
-    );
-    const { listen: listenCorrectGuess } = useSocket(
-        `room.${roomId}`,
-        'CorrectGuess',
-        (e) => {
-            setUsers((prev) =>
-                prev.map((u) => {
-                    const updated = e.users.find((eu) => eu.id === u.id);
-                    return updated ? { ...u, score: updated.score } : u;
-                }),
-            );
-
-            const guesserName =
-                users.find((u) => u.id === e.user_id)?.name ?? 'Someone';
-            const artistName =
-                users.find((u) => u.id === e.artist_id)?.name ?? 'Artist';
-            const firstBonus = e.is_first_guess ? ' (first guess!)' : '';
-            toast.success(`+${e.guesser_score} — ${guesserName}${firstBonus}`);
-            toast.info(`+${e.artist_score} — ${artistName} (artist)`);
-
-            const flashEntry = (userId: string, points: number) => {
-                if (scoreFlashTimers.current[userId]) {
-                    clearTimeout(scoreFlashTimers.current[userId]);
-                }
-                setScoreFlashes((prev) => ({ ...prev, [userId]: points }));
-                scoreFlashTimers.current[userId] = setTimeout(() => {
-                    setScoreFlashes((prev) => {
-                        const next = { ...prev };
-                        delete next[userId];
-                        return next;
-                    });
-                }, 2000);
-            };
-
-            flashEntry(e.user_id, e.guesser_score);
-            flashEntry(e.artist_id, e.artist_score);
-        },
-    );
-
-    useEffect(() => {
-        listenJoin();
-        listenLeave();
-        listenKick();
-        listenCorrectGuess();
-    }, [listenJoin, listenLeave, listenKick, listenCorrectGuess]);
-
-    useEffect(() => {
-        setUsers(defaultUsers);
-    }, [defaultUsers]);
-
-    useEffect(() => {
-        return () => {
-            Object.values(scoreFlashTimers.current).forEach((timer) =>
-                clearTimeout(timer),
-            );
-        };
-    }, []);
+    if (compact) {
+        return (
+            <section
+                aria-label="Players"
+                className={cn(
+                    '-mx-3 -mt-4 overflow-x-auto px-3 pt-5 pb-1',
+                    className,
+                )}
+            >
+                <ol className="flex gap-2">
+                    {ranked.map((user) => (
+                        <li
+                            key={user.id}
+                            className={cn(
+                                'relative flex shrink-0 items-center gap-2 rounded-full border bg-card py-1 pr-3 pl-1',
+                                user.guessed
+                                    ? 'border-success bg-success/15'
+                                    : 'border-border',
+                                artist === user.id && 'bg-accent',
+                            )}
+                        >
+                            <EmojiAvatar
+                                id={user.id}
+                                name={user.name}
+                                src={user.avatar}
+                                className="size-8 border text-base"
+                            />
+                            <span className="max-w-24 truncate text-sm font-semibold">
+                                {user.id === currentUserId ? 'You' : user.name}
+                            </span>
+                            <span className="font-mono text-xs font-bold tabular-nums">
+                                {user.score ?? 0}
+                            </span>
+                            {artist === user.id && (
+                                <span aria-label="drawing">🎨</span>
+                            )}
+                            {user.guessed && (
+                                <span aria-label="guessed it">✅</span>
+                            )}
+                            <ScoreFlash points={flashes[user.id]} />
+                        </li>
+                    ))}
+                </ol>
+            </section>
+        );
+    }
 
     return (
-        <Card className={cn('min-h-fit py-0', className)}>
-            <CardHeader className="border-b border-border px-5 py-5 sm:px-6">
-                <CardTitle className="text-lg">Players</CardTitle>
-                <CardDescription>
-                    {users.length} in room. Scores update in real time.
-                </CardDescription>
-            </CardHeader>
-            <CardContent className="flex min-h-0 flex-1 flex-col px-0">
-                {users.map((user, index) => {
-                    const initials = user.name
-                        .split(' ')
-                        .map((part) => part[0])
-                        .join('')
-                        .slice(0, 2)
-                        .toUpperCase();
+        <section
+            aria-label="Players"
+            className={cn(
+                'flex min-h-0 flex-col overflow-hidden rounded-2xl bg-card surface',
+                className,
+            )}
+        >
+            <header className="flex items-center justify-between gap-2 border-b border-border px-4 py-3">
+                <h2 className="flex items-center gap-2 font-bold">
+                    <EmojiIcon emoji="👥" tone="sky" size="xs" />
+                    Players
+                </h2>
+                <span className="font-mono text-[0.65rem] font-semibold tracking-[0.2em] text-muted-foreground uppercase">
+                    {users.length} in room
+                </span>
+            </header>
+            <ol className="min-h-0 flex-1 divide-y divide-border overflow-y-auto">
+                {ranked.map((user, index) => {
+                    const isArtist = artist === user.id;
 
                     return (
-                        <div key={`user-${user.id}-${index}`}>
-                            <div className="flex items-start gap-3 px-5 py-4 sm:px-6">
-                                <Avatar className="size-10 border border-border">
-                                    <AvatarFallback>{initials}</AvatarFallback>
-                                </Avatar>
-                                <div className="min-w-0 flex-1 space-y-2">
-                                    <div className="flex flex-wrap items-center gap-2">
-                                        <div className="truncate text-sm font-semibold">
-                                            {user.name}
-                                        </div>
-                                        {currentUserId === user.id && (
-                                            <Badge variant="secondary">
-                                                You
-                                            </Badge>
-                                        )}
-                                        {artist === user.id && (
-                                            <Badge variant="outline">
-                                                Artist
-                                            </Badge>
-                                        )}
-                                        {owner === user.id && (
-                                            <Badge>Owner</Badge>
-                                        )}
-                                    </div>
-                                    {showScore && (
-                                        <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-                                            <span className="font-medium text-foreground">
-                                                {user.score ?? 0} pts
-                                            </span>
-                                            <span>
-                                                {user.correct_guesses ?? 0}{' '}
-                                                correct
-                                            </span>
-                                            {scoreFlashes[user.id] !==
-                                                undefined && (
-                                                <span className="animate-bounce text-xs font-semibold text-primary">
-                                                    +{scoreFlashes[user.id]}
-                                                </span>
-                                            )}
-                                        </div>
-                                    )}
-                                </div>
-                                {isOwner && user.id !== currentUserId && (
-                                    <div className="flex items-center gap-2">
-                                        <Tooltip>
-                                            <TooltipTrigger asChild>
-                                                <Button
-                                                    type="button"
-                                                    variant="outline"
-                                                    size="icon"
-                                                    onClick={() =>
-                                                        changeOwner(
-                                                            roomId,
-                                                            user.id,
-                                                        )
-                                                    }
-                                                >
-                                                    <CrownIcon />
-                                                </Button>
-                                            </TooltipTrigger>
-                                            <TooltipContent>
-                                                Transfer room ownership
-                                            </TooltipContent>
-                                        </Tooltip>
-                                        <Tooltip>
-                                            <TooltipTrigger asChild>
-                                                <Button
-                                                    type="button"
-                                                    variant="outline"
-                                                    size="icon"
-                                                    onClick={() =>
-                                                        kickPlayer(
-                                                            roomId,
-                                                            user.id,
-                                                        )
-                                                    }
-                                                >
-                                                    <CircleX size={12} />
-                                                </Button>
-                                            </TooltipTrigger>
-                                            <TooltipContent>
-                                                Kick player
-                                            </TooltipContent>
-                                        </Tooltip>
-                                    </div>
+                        <li
+                            key={user.id}
+                            className={cn(
+                                'group relative flex items-center gap-3 px-4 py-2.5 transition-colors',
+                                user.guessed && 'bg-success/12',
+                                isArtist && 'bg-accent',
+                            )}
+                        >
+                            <span className="w-5 text-center font-mono text-xs font-bold text-muted-foreground">
+                                {index + 1}
+                            </span>
+                            <div className="relative">
+                                <EmojiAvatar
+                                    id={user.id}
+                                    name={user.name}
+                                    src={user.avatar}
+                                />
+                                {(isArtist || user.guessed) && (
+                                    <span
+                                        aria-hidden="true"
+                                        className="absolute -right-1.5 -bottom-1 animate-pop-in text-base leading-none emoji-cutout"
+                                    >
+                                        {isArtist ? '🎨' : '✅'}
+                                    </span>
                                 )}
                             </div>
-                            {index < users.length - 1 && <Separator />}
-                        </div>
+                            <div className="min-w-0 flex-1">
+                                <div className="flex items-center gap-1.5">
+                                    <span className="truncate text-sm font-bold">
+                                        {user.name}
+                                    </span>
+                                    {owner === user.id && (
+                                        <span
+                                            role="img"
+                                            aria-label="room owner"
+                                            title="Room owner"
+                                        >
+                                            👑
+                                        </span>
+                                    )}
+                                    {currentUserId === user.id && (
+                                        <span className="rounded-full bg-sky px-1.5 text-[0.65rem] font-bold text-ink">
+                                            YOU
+                                        </span>
+                                    )}
+                                </div>
+                                <div className="text-xs font-medium text-muted-foreground">
+                                    {isArtist
+                                        ? 'Drawing'
+                                        : user.guessed
+                                          ? 'Guessed it!'
+                                          : `${user.correct_guesses ?? 0} correct`}
+                                </div>
+                            </div>
+                            <div className="relative font-mono text-sm font-bold tabular-nums">
+                                {user.score ?? 0}
+                                <ScoreFlash points={flashes[user.id]} />
+                            </div>
+                            {isOwner && user.id !== currentUserId && (
+                                <div className="flex gap-1 opacity-100 transition-opacity sm:opacity-0 sm:group-focus-within:opacity-100 sm:group-hover:opacity-100">
+                                    <Tooltip>
+                                        <TooltipTrigger asChild>
+                                            <Button
+                                                type="button"
+                                                variant="ghost"
+                                                size="icon"
+                                                className="size-8"
+                                                aria-label={`Make ${user.name} the room owner`}
+                                                onClick={() =>
+                                                    changeOwner(roomId, user.id)
+                                                }
+                                            >
+                                                <Emoji>👑</Emoji>
+                                            </Button>
+                                        </TooltipTrigger>
+                                        <TooltipContent>
+                                            Make room owner
+                                        </TooltipContent>
+                                    </Tooltip>
+                                    <Tooltip>
+                                        <TooltipTrigger asChild>
+                                            <Button
+                                                type="button"
+                                                variant="ghost"
+                                                size="icon"
+                                                className="size-8 hover:text-cherry"
+                                                aria-label={`Kick ${user.name}`}
+                                                onClick={() =>
+                                                    kickPlayer(roomId, user.id)
+                                                }
+                                            >
+                                                <Emoji>🥾</Emoji>
+                                            </Button>
+                                        </TooltipTrigger>
+                                        <TooltipContent>
+                                            Kick player
+                                        </TooltipContent>
+                                    </Tooltip>
+                                </div>
+                            )}
+                        </li>
                     );
                 })}
-            </CardContent>
-        </Card>
+            </ol>
+        </section>
+    );
+}
+
+function ScoreFlash({ points }: { points?: number }) {
+    if (points === undefined) return null;
+
+    return (
+        <span
+            key={points}
+            aria-hidden="true"
+            className="pointer-events-none absolute right-0 bottom-full mb-1 animate-float-up rounded-full bg-success px-1.5 font-mono text-xs font-bold text-success-foreground surface-sm"
+        >
+            +{points}
+        </span>
     );
 }
